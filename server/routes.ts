@@ -1,0 +1,223 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  insertGrowSchema, insertEnvironmentalReadingSchema, insertHarvestSchema,
+  insertLightingScheduleSchema, insertPlantObservationSchema, insertSystemAlertSchema
+} from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Mock user ID for now (in a real app, this would come from authentication)
+  const mockUserId = 1;
+
+  // Grows
+  app.get("/api/grows", async (req, res) => {
+    try {
+      const grows = await storage.getGrows(mockUserId);
+      res.json(grows);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch grows" });
+    }
+  });
+
+  app.get("/api/grows/active", async (req, res) => {
+    try {
+      const grows = await storage.getActiveGrows(mockUserId);
+      res.json(grows);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch active grows" });
+    }
+  });
+
+  app.post("/api/grows", async (req, res) => {
+    try {
+      const growData = insertGrowSchema.parse({ ...req.body, userId: mockUserId });
+      const grow = await storage.createGrow(growData);
+      res.json(grow);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid grow data" });
+    }
+  });
+
+  // Environmental Readings
+  app.get("/api/environmental-readings/:growId", async (req, res) => {
+    try {
+      const growId = parseInt(req.params.growId);
+      const readings = await storage.getEnvironmentalReadings(growId);
+      res.json(readings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch environmental readings" });
+    }
+  });
+
+  app.get("/api/environmental-readings/:growId/latest", async (req, res) => {
+    try {
+      const growId = parseInt(req.params.growId);
+      const reading = await storage.getLatestEnvironmentalReading(growId);
+      res.json(reading);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch latest environmental reading" });
+    }
+  });
+
+  app.post("/api/environmental-readings", async (req, res) => {
+    try {
+      const readingData = insertEnvironmentalReadingSchema.parse(req.body);
+      const reading = await storage.createEnvironmentalReading(readingData);
+      res.json(reading);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid environmental reading data" });
+    }
+  });
+
+  // Harvests
+  app.get("/api/harvests", async (req, res) => {
+    try {
+      const harvests = await storage.getHarvests(mockUserId);
+      res.json(harvests);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch harvests" });
+    }
+  });
+
+  app.post("/api/harvests", async (req, res) => {
+    try {
+      const harvestData = insertHarvestSchema.parse(req.body);
+      const harvest = await storage.createHarvest(harvestData);
+      res.json(harvest);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid harvest data" });
+    }
+  });
+
+  // Lighting Schedules
+  app.get("/api/lighting-schedules/:growId", async (req, res) => {
+    try {
+      const growId = parseInt(req.params.growId);
+      const schedules = await storage.getLightingSchedules(growId);
+      res.json(schedules);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch lighting schedules" });
+    }
+  });
+
+  app.get("/api/lighting-schedules/:growId/active", async (req, res) => {
+    try {
+      const growId = parseInt(req.params.growId);
+      const schedule = await storage.getActiveLightingSchedule(growId);
+      res.json(schedule);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch active lighting schedule" });
+    }
+  });
+
+  app.post("/api/lighting-schedules", async (req, res) => {
+    try {
+      const scheduleData = insertLightingScheduleSchema.parse(req.body);
+      const schedule = await storage.createLightingSchedule(scheduleData);
+      res.json(schedule);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid lighting schedule data" });
+    }
+  });
+
+  // Plant Observations
+  app.get("/api/plant-observations/:growId", async (req, res) => {
+    try {
+      const growId = parseInt(req.params.growId);
+      const observations = await storage.getPlantObservations(growId);
+      res.json(observations);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch plant observations" });
+    }
+  });
+
+  app.post("/api/plant-observations", async (req, res) => {
+    try {
+      const observationData = insertPlantObservationSchema.parse(req.body);
+      const observation = await storage.createPlantObservation(observationData);
+      res.json(observation);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid plant observation data" });
+    }
+  });
+
+  // System Alerts
+  app.get("/api/system-alerts", async (req, res) => {
+    try {
+      const alerts = await storage.getSystemAlerts(mockUserId);
+      res.json(alerts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch system alerts" });
+    }
+  });
+
+  app.get("/api/system-alerts/unread", async (req, res) => {
+    try {
+      const alerts = await storage.getUnreadAlerts(mockUserId);
+      res.json(alerts);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch unread alerts" });
+    }
+  });
+
+  app.post("/api/system-alerts", async (req, res) => {
+    try {
+      const alertData = insertSystemAlertSchema.parse({ ...req.body, userId: mockUserId });
+      const alert = await storage.createSystemAlert(alertData);
+      res.json(alert);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid alert data" });
+    }
+  });
+
+  app.patch("/api/system-alerts/:id/read", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const alert = await storage.markAlertAsRead(id);
+      res.json(alert);
+    } catch (error) {
+      res.status(400).json({ error: "Failed to mark alert as read" });
+    }
+  });
+
+  app.patch("/api/system-alerts/mark-all-read", async (req, res) => {
+    try {
+      await storage.markAllAlertsAsRead(mockUserId);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(400).json({ error: "Failed to mark all alerts as read" });
+    }
+  });
+
+  // Dashboard Summary
+  app.get("/api/dashboard/summary", async (req, res) => {
+    try {
+      const [activeGrows, recentHarvests, systemAlerts] = await Promise.all([
+        storage.getActiveGrows(mockUserId),
+        storage.getHarvests(mockUserId, 3),
+        storage.getUnreadAlerts(mockUserId)
+      ]);
+
+      // Get latest environmental readings for active grows
+      const environmentalData = await Promise.all(
+        activeGrows.map(async (grow) => {
+          const latest = await storage.getLatestEnvironmentalReading(grow.id);
+          return { grow, latest };
+        })
+      );
+
+      res.json({
+        activeGrows,
+        recentHarvests,
+        systemAlerts,
+        environmentalData
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch dashboard summary" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

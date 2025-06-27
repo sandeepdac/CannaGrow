@@ -1,0 +1,263 @@
+import { 
+  users, grows, environmentalReadings, harvests, lightingSchedules, plantObservations, systemAlerts,
+  type User, type InsertUser, type Grow, type InsertGrow, 
+  type EnvironmentalReading, type InsertEnvironmentalReading,
+  type Harvest, type InsertHarvest, type LightingSchedule, type InsertLightingSchedule,
+  type PlantObservation, type InsertPlantObservation,
+  type SystemAlert, type InsertSystemAlert
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and } from "drizzle-orm";
+
+export interface IStorage {
+  // Users
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+
+  // Grows
+  getGrows(userId: number): Promise<Grow[]>;
+  getActiveGrows(userId: number): Promise<Grow[]>;
+  getGrow(id: number): Promise<Grow | undefined>;
+  createGrow(grow: InsertGrow): Promise<Grow>;
+  updateGrow(id: number, grow: Partial<InsertGrow>): Promise<Grow>;
+
+  // Environmental Readings
+  getEnvironmentalReadings(growId: number, limit?: number): Promise<EnvironmentalReading[]>;
+  getLatestEnvironmentalReading(growId: number): Promise<EnvironmentalReading | undefined>;
+  createEnvironmentalReading(reading: InsertEnvironmentalReading): Promise<EnvironmentalReading>;
+
+  // Harvests
+  getHarvests(userId: number, limit?: number): Promise<Harvest[]>;
+  getHarvestsByGrow(growId: number): Promise<Harvest[]>;
+  createHarvest(harvest: InsertHarvest): Promise<Harvest>;
+
+  // Lighting Schedules
+  getLightingSchedules(growId: number): Promise<LightingSchedule[]>;
+  getActiveLightingSchedule(growId: number): Promise<LightingSchedule | undefined>;
+  createLightingSchedule(schedule: InsertLightingSchedule): Promise<LightingSchedule>;
+  updateLightingSchedule(id: number, schedule: Partial<InsertLightingSchedule>): Promise<LightingSchedule>;
+
+  // Plant Observations
+  getPlantObservations(growId: number, limit?: number): Promise<PlantObservation[]>;
+  createPlantObservation(observation: InsertPlantObservation): Promise<PlantObservation>;
+
+  // System Alerts
+  getSystemAlerts(userId: number, limit?: number): Promise<SystemAlert[]>;
+  getUnreadAlerts(userId: number): Promise<SystemAlert[]>;
+  createSystemAlert(alert: InsertSystemAlert): Promise<SystemAlert>;
+  markAlertAsRead(id: number): Promise<SystemAlert>;
+  markAllAlertsAsRead(userId: number): Promise<void>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // Users
+  async getUser(id: number): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  // Grows
+  async getGrows(userId: number): Promise<Grow[]> {
+    return await db
+      .select()
+      .from(grows)
+      .where(eq(grows.userId, userId))
+      .orderBy(desc(grows.createdAt));
+  }
+
+  async getActiveGrows(userId: number): Promise<Grow[]> {
+    return await db
+      .select()
+      .from(grows)
+      .where(and(eq(grows.userId, userId), eq(grows.isActive, true)))
+      .orderBy(desc(grows.createdAt));
+  }
+
+  async getGrow(id: number): Promise<Grow | undefined> {
+    const [grow] = await db.select().from(grows).where(eq(grows.id, id));
+    return grow || undefined;
+  }
+
+  async createGrow(grow: InsertGrow): Promise<Grow> {
+    const [newGrow] = await db
+      .insert(grows)
+      .values(grow)
+      .returning();
+    return newGrow;
+  }
+
+  async updateGrow(id: number, grow: Partial<InsertGrow>): Promise<Grow> {
+    const [updatedGrow] = await db
+      .update(grows)
+      .set(grow)
+      .where(eq(grows.id, id))
+      .returning();
+    return updatedGrow;
+  }
+
+  // Environmental Readings
+  async getEnvironmentalReadings(growId: number, limit: number = 50): Promise<EnvironmentalReading[]> {
+    return await db
+      .select()
+      .from(environmentalReadings)
+      .where(eq(environmentalReadings.growId, growId))
+      .orderBy(desc(environmentalReadings.timestamp))
+      .limit(limit);
+  }
+
+  async getLatestEnvironmentalReading(growId: number): Promise<EnvironmentalReading | undefined> {
+    const [reading] = await db
+      .select()
+      .from(environmentalReadings)
+      .where(eq(environmentalReadings.growId, growId))
+      .orderBy(desc(environmentalReadings.timestamp))
+      .limit(1);
+    return reading || undefined;
+  }
+
+  async createEnvironmentalReading(reading: InsertEnvironmentalReading): Promise<EnvironmentalReading> {
+    const [newReading] = await db
+      .insert(environmentalReadings)
+      .values(reading)
+      .returning();
+    return newReading;
+  }
+
+  // Harvests
+  async getHarvests(userId: number, limit: number = 10): Promise<Harvest[]> {
+    return await db
+      .select()
+      .from(harvests)
+      .leftJoin(grows, eq(harvests.growId, grows.id))
+      .where(eq(grows.userId, userId))
+      .orderBy(desc(harvests.harvestDate))
+      .limit(limit);
+  }
+
+  async getHarvestsByGrow(growId: number): Promise<Harvest[]> {
+    return await db
+      .select()
+      .from(harvests)
+      .where(eq(harvests.growId, growId))
+      .orderBy(desc(harvests.harvestDate));
+  }
+
+  async createHarvest(harvest: InsertHarvest): Promise<Harvest> {
+    const [newHarvest] = await db
+      .insert(harvests)
+      .values(harvest)
+      .returning();
+    return newHarvest;
+  }
+
+  // Lighting Schedules
+  async getLightingSchedules(growId: number): Promise<LightingSchedule[]> {
+    return await db
+      .select()
+      .from(lightingSchedules)
+      .where(eq(lightingSchedules.growId, growId))
+      .orderBy(desc(lightingSchedules.createdAt));
+  }
+
+  async getActiveLightingSchedule(growId: number): Promise<LightingSchedule | undefined> {
+    const [schedule] = await db
+      .select()
+      .from(lightingSchedules)
+      .where(and(eq(lightingSchedules.growId, growId), eq(lightingSchedules.isActive, true)))
+      .limit(1);
+    return schedule || undefined;
+  }
+
+  async createLightingSchedule(schedule: InsertLightingSchedule): Promise<LightingSchedule> {
+    const [newSchedule] = await db
+      .insert(lightingSchedules)
+      .values(schedule)
+      .returning();
+    return newSchedule;
+  }
+
+  async updateLightingSchedule(id: number, schedule: Partial<InsertLightingSchedule>): Promise<LightingSchedule> {
+    const [updatedSchedule] = await db
+      .update(lightingSchedules)
+      .set(schedule)
+      .where(eq(lightingSchedules.id, id))
+      .returning();
+    return updatedSchedule;
+  }
+
+  // Plant Observations
+  async getPlantObservations(growId: number, limit: number = 20): Promise<PlantObservation[]> {
+    return await db
+      .select()
+      .from(plantObservations)
+      .where(eq(plantObservations.growId, growId))
+      .orderBy(desc(plantObservations.observationDate))
+      .limit(limit);
+  }
+
+  async createPlantObservation(observation: InsertPlantObservation): Promise<PlantObservation> {
+    const [newObservation] = await db
+      .insert(plantObservations)
+      .values(observation)
+      .returning();
+    return newObservation;
+  }
+
+  // System Alerts
+  async getSystemAlerts(userId: number, limit: number = 20): Promise<SystemAlert[]> {
+    return await db
+      .select()
+      .from(systemAlerts)
+      .where(eq(systemAlerts.userId, userId))
+      .orderBy(desc(systemAlerts.createdAt))
+      .limit(limit);
+  }
+
+  async getUnreadAlerts(userId: number): Promise<SystemAlert[]> {
+    return await db
+      .select()
+      .from(systemAlerts)
+      .where(and(eq(systemAlerts.userId, userId), eq(systemAlerts.isRead, false)))
+      .orderBy(desc(systemAlerts.createdAt));
+  }
+
+  async createSystemAlert(alert: InsertSystemAlert): Promise<SystemAlert> {
+    const [newAlert] = await db
+      .insert(systemAlerts)
+      .values(alert)
+      .returning();
+    return newAlert;
+  }
+
+  async markAlertAsRead(id: number): Promise<SystemAlert> {
+    const [updatedAlert] = await db
+      .update(systemAlerts)
+      .set({ isRead: true })
+      .where(eq(systemAlerts.id, id))
+      .returning();
+    return updatedAlert;
+  }
+
+  async markAllAlertsAsRead(userId: number): Promise<void> {
+    await db
+      .update(systemAlerts)
+      .set({ isRead: true })
+      .where(and(eq(systemAlerts.userId, userId), eq(systemAlerts.isRead, false)));
+  }
+}
+
+export const storage = new DatabaseStorage();

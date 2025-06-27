@@ -1,0 +1,103 @@
+# Cannabis Cultivation Management System
+
+## Overview
+
+This is a full-stack cannabis cultivation management system built with React, Express, and PostgreSQL. The application helps growers track environmental conditions, manage grow cycles, record harvests, and monitor plant health across multiple cultivation rooms. It features a modern dashboard with real-time environmental metrics, data visualization, and comprehensive cultivation logging.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React 18 with TypeScript
+- **UI Library**: Shadcn/ui components with Radix UI primitives
+- **Styling**: Tailwind CSS with custom cannabis-themed design system
+- **State Management**: TanStack Query (React Query) for server state
+- **Routing**: Wouter for client-side routing
+- **Build Tool**: Vite with development optimizations
+
+### Backend Architecture
+- **Runtime**: Node.js with Express.js
+- **Language**: TypeScript with ES modules
+- **Database Layer**: Drizzle ORM for type-safe database operations
+- **Session Management**: PostgreSQL-backed sessions with connect-pg-simple
+- **Development**: Hot reload with tsx for server-side development
+
+## Key Components
+
+### Database Schema
+The system uses a PostgreSQL database with the following core entities:
+- **Users**: Authentication and role management (growers)
+- **Grows**: Individual cultivation cycles with strain, stage, and location tracking
+- **Environmental Readings**: Temperature, humidity, CO2, light intensity, pH, and airflow measurements
+- **Harvests**: Yield tracking with weight, quality, and cannabinoid content
+- **Lighting Schedules**: Automated lighting control and scheduling
+- **Plant Observations**: Growth tracking and health monitoring
+- **System Alerts**: Notifications for environmental conditions and system events
+
+### API Structure
+RESTful API endpoints organized by resource:
+- `/api/grows` - Grow cycle management
+- `/api/environmental-readings` - Environmental data logging
+- `/api/harvests` - Harvest recording and tracking
+- `/api/lighting-schedules` - Lighting automation
+- `/api/plant-observations` - Plant health monitoring
+- `/api/system-alerts` - Alert management
+- `/api/dashboard/summary` - Aggregated dashboard data
+
+### Frontend Features
+- **Dashboard**: Real-time metrics with environmental charts and grow status
+- **Environment Monitor**: Environmental condition tracking and visualization
+- **Lighting Control**: Automated lighting schedule management
+- **Harvest Logs**: Comprehensive harvest tracking and quality assessment
+- **Plant Health**: Growth monitoring and observation logging
+- **Reports**: Data analytics and cultivation insights
+- **Settings**: System configuration and user preferences
+
+## Data Flow
+
+1. **Environmental Sensors** → API endpoints → Database storage → Real-time dashboard updates
+2. **User Input** → Form validation (Zod schemas) → API mutations → Database updates → UI refresh
+3. **Dashboard Queries** → Aggregated data fetching → Chart rendering → Metrics display
+4. **Alert System** → Environmental thresholds → Notification generation → User alerts
+
+## External Dependencies
+
+### Database
+- **NeonDB**: Serverless PostgreSQL hosting with connection pooling
+- **Drizzle Kit**: Database migrations and schema management
+
+### Development Tools
+- **Replit**: Development environment with integrated PostgreSQL
+- **Vite Plugins**: Runtime error handling and cartographer integration
+
+### UI Components
+- **Radix UI**: Accessible component primitives
+- **Lucide React**: Icon library optimized for React
+- **TailwindCSS**: Utility-first styling framework
+- **React Hook Form**: Form handling with validation
+- **Date-fns**: Date manipulation utilities
+
+## Deployment Strategy
+
+### Development
+- Runs on Replit with hot reload enabled
+- PostgreSQL module automatically provisioned
+- Port 5000 with proxy configuration for API routes
+- Environment variables for database connection
+
+### Production Build
+- Frontend: Vite build output to `dist/public`
+- Backend: ESBuild bundling to `dist/index.js`
+- Single server deployment serving both API and static assets
+- Database migrations via Drizzle Kit
+
+### Environment Configuration
+- `DATABASE_URL`: PostgreSQL connection string (required)
+- `NODE_ENV`: Environment detection for development features
+- Session configuration with PostgreSQL store
+
+## Changelog
+- June 27, 2025. Initial setup
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
