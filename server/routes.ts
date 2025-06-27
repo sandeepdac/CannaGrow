@@ -256,7 +256,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Question is required" });
       }
 
-      const response = await aiAssistant.getAIResponse(userId, question);
+      const response = await aiAssistant.getAIResponse(1, question);
       res.json({ response });
     } catch (error: any) {
       console.error("AI Assistant chat error:", error);
@@ -266,7 +266,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/ai-assistant/analyze-environment", async (req, res) => {
     try {
-      const analysis = await aiAssistant.analyzeEnvironmentalConditions(userId);
+      const analysis = await aiAssistant.analyzeEnvironmentalConditions(1);
       res.json({ analysis });
     } catch (error: any) {
       console.error("Environmental analysis error:", error);
@@ -281,7 +281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid grow ID" });
       }
 
-      const prediction = await aiAssistant.predictHarvestTiming(userId, growId);
+      const prediction = await aiAssistant.predictHarvestTiming(1, growId);
       res.json({ prediction });
     } catch (error: any) {
       console.error("Harvest prediction error:", error);
@@ -296,7 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Symptoms description is required" });
       }
 
-      const advice = await aiAssistant.troubleshootPlantHealth(userId, symptoms);
+      const advice = await aiAssistant.troubleshootPlantHealth(1, symptoms);
       res.json({ advice });
     } catch (error: any) {
       console.error("Plant health troubleshooting error:", error);

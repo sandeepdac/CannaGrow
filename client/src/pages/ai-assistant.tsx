@@ -28,8 +28,9 @@ export default function AIAssistant() {
 
   const chatMutation = useMutation({
     mutationFn: async (question: string) => {
-      const response = await apiRequest("/api/ai-assistant/chat", {
+      const response = await fetch("/api/ai-assistant/chat", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question })
       });
       return response.json();
@@ -56,22 +57,23 @@ export default function AIAssistant() {
 
   const environmentAnalysisMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("/api/ai-assistant/analyze-environment");
+      const response = await fetch("/api/ai-assistant/analyze-environment");
       return response.json();
     }
   });
 
   const harvestPredictionMutation = useMutation({
     mutationFn: async (growId: number) => {
-      const response = await apiRequest(`/api/ai-assistant/predict-harvest/${growId}`);
+      const response = await fetch(`/api/ai-assistant/predict-harvest/${growId}`);
       return response.json();
     }
   });
 
   const troubleshootMutation = useMutation({
     mutationFn: async (symptoms: string) => {
-      const response = await apiRequest("/api/ai-assistant/troubleshoot", {
+      const response = await fetch("/api/ai-assistant/troubleshoot", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ symptoms })
       });
       return response.json();
@@ -103,7 +105,7 @@ export default function AIAssistant() {
     }
   };
 
-  const activeGrows = summary?.activeGrows || [];
+  const activeGrows = (summary as any)?.activeGrows || [];
 
   return (
     <>
