@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { aiAssistant } from "./ai-assistant";
 import { 
   insertGrowSchema, insertEnvironmentalReadingSchema, insertHarvestSchema,
   insertLightingScheduleSchema, insertPlantObservationSchema, insertSystemAlertSchema
@@ -244,6 +245,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(chartData);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch environmental chart data" });
+    }
+  });
+
+  // AI Assistant Routes
+  app.post("/api/ai-assistant/chat", async (req, res) => {
+    try {
+      const { question } = req.body;
+      if (!question) {
+        return res.status(400).json({ error: "Question is required" });
+      }
+
+      const response = await aiAssistant.getAIResponse(userId, question);
+      res.json({ response });
+    } catch (error: any) {
+      console.error("AI Assistant chat error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/ai-assistant/analyze-environment", async (req, res) => {
+    try {
+      const analysis = await aiAssistant.analyzeEnvironmentalConditions(userId);
+      res.json({ analysis });
+    } catch (error: any) {
+      console.error("Environmental analysis error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/ai-assistant/predict-harvest/:growId", async (req, res) => {
+    try {
+      const growId = parseInt(req.params.growId);
+      if (isNaN(growId)) {
+        return res.status(400).json({ error: "Invalid grow ID" });
+      }
+
+      const prediction = await aiAssistant.predictHarvestTiming(userId, growId);
+      res.json({ prediction });
+    } catch (error: any) {
+      console.error("Harvest prediction error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/ai-assistant/troubleshoot", async (req, res) => {
+    try {
+      const { symptoms } = req.body;
+      if (!symptoms) {
+        return res.status(400).json({ error: "Symptoms description is required" });
+      }
+
+      const advice = await aiAssistant.troubleshootPlantHealth(userId, symptoms);
+      res.json({ advice });
+    } catch (error: any) {
+      console.error("Plant health troubleshooting error:", error);
+      res.status(500).json({ error: error.message });
     }
   });
 

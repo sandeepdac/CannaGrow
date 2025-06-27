@@ -1,0 +1,314 @@
+import OpenAI from "openai";
+import { storage } from "./storage";
+
+// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+
+interface CultivationContext {
+  activeGrows: any[];
+  recentHarvests: any[];
+  environmentalData: any[];
+  systemAlerts: any[];
+  plantObservations: any[];
+  lightingSchedules: any[];
+}
+
+export class CannabisAIAssistant {
+  async getCultivationContext(userId: number): Promise<CultivationContext> {
+    const [activeGrows, recentHarvests, systemAlerts] = await Promise.all([
+      storage.getActiveGrows(userId),
+      storage.getHarvests(userId, 10),
+      storage.getSystemAlerts(userId, 20)
+    ]);
+
+    // Get environmental data for active grows
+    const environmentalData = [];
+    for (const grow of activeGrows) {
+      const readings = await storage.getEnvironmentalReadings(grow.id, 10);
+      if (readings.length > 0) {
+        environmentalData.push({
+          grow,
+          readings: readings.slice(0, 5) // Latest 5 readings
+        });
+      }
+    }
+
+    // Get plant observations for active grows
+    const plantObservations = [];
+    for (const grow of activeGrows) {
+      const observations = await storage.getPlantObservations(grow.id, 5);
+      plantObservations.push(...observations);
+    }
+
+    // Get lighting schedules for active grows
+    const lightingSchedules = [];
+    for (const grow of activeGrows) {
+      const schedules = await storage.getLightingSchedules(grow.id);
+      lightingSchedules.push(...schedules);
+    }
+
+    return {
+      activeGrows,
+      recentHarvests,
+      environmentalData,
+      systemAlerts,
+      plantObservations,
+      lightingSchedules
+    };
+  }
+
+  private formatCultivationData(context: CultivationContext): string {
+    let contextText = "Current Cultivation Data:\n\n";
+
+    // Active Grows
+    if (context.activeGrows.length > 0) {
+      contextText += "Active Grows:\n";
+      context.activeGrows.forEach(grow => {
+        contextText += `- ${grow.name} (${grow.strain}): ${grow.stage} stage, ${grow.plantCount} plants in ${grow.room}\n`;
+        if (grow.expectedHarvestDate) {
+          contextText += `  Expected harvest: ${new Date(grow.expectedHarvestDate).toLocaleDateString()}\n`;
+        }
+      });
+      contextText += "\n";
+    }
+
+    // Environmental Conditions
+    if (context.environmentalData.length > 0) {
+      contextText += "Current Environmental Conditions:\n";
+      context.environmentalData.forEach(data => {
+        const latest = data.readings[0];
+        if (latest) {
+          contextText += `- ${data.grow.room}: ${latest.temperature}°F, ${latest.humidity}% RH, ${latest.co2Level} ppm CO2, ${latest.lightIntensity} μmol light\n`;
+        }
+      });
+      contextText += "\n";
+    }
+
+    // Recent Plant Observations
+    if (context.plantObservations.length > 0) {
+      contextText += "Recent Plant Health Observations:\n";
+      context.plantObservations.slice(0, 5).forEach(obs => {
+        contextText += `- ${new Date(obs.observationDate).toLocaleDateString()}: ${obs.healthStatus} health, ${obs.height}" tall\n`;
+        if (obs.notes) {
+          contextText += `  Notes: ${obs.notes}\n`;
+        }
+      });
+      contextText += "\n";
+    }
+
+    // System Alerts
+    const unreadAlerts = context.systemAlerts.filter(alert => !alert.isRead);
+    if (unreadAlerts.length > 0) {
+      contextText += "Active System Alerts:\n";
+      unreadAlerts.slice(0, 5).forEach(alert => {
+        contextText += `- ${alert.type.toUpperCase()}: ${alert.message}\n`;
+      });
+      contextText += "\n";
+    }
+
+    // Recent Harvests
+    if (context.recentHarvests.length > 0) {
+      contextText += "Recent Harvests:\n";
+      context.recentHarvests.slice(0, 3).forEach(harvest => {
+        contextText += `- ${harvest.strain}: ${harvest.dryWeight} lbs, ${harvest.quality} quality, ${harvest.thcContent}% THC\n`;
+      });
+      contextText += "\n";
+    }
+
+    return contextText;
+  }
+
+  async getAIResponse(userId: number, userQuestion: string): Promise<string> {
+    try {
+      const context = await this.getCultivationContext(userId);
+      const contextText = this.formatCultivationData(context);
+
+      const systemPrompt = `You are an expert cannabis cultivation advisor with deep knowledge of:
+- Cannabis genetics, strains, and breeding
+- Environmental control (temperature, humidity, CO2, lighting)
+- Plant nutrition and feeding schedules
+- Pest and disease management
+- Harvest timing and quality optimization
+- Equipment selection and setup
+- Compliance and regulations
+
+You have access to the user's current cultivation data. Provide specific, actionable advice based on their actual grow conditions. Always consider their current:
+- Growth stages and plant counts
+- Environmental readings
+- Recent observations and alerts
+- Historical harvest performance
+
+Be professional, knowledgeable, and practical. Provide clear recommendations with reasoning.`;
+
+      const userPrompt = `${contextText}
+
+User Question: ${userQuestion}
+
+Please provide specific advice based on my current cultivation data above. If you notice any issues in my environmental conditions or plant health, please highlight them and suggest solutions.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        max_tokens: 1000,
+        temperature: 0.7
+      });
+
+      return response.choices[0].message.content || "I apologize, but I couldn't generate a response at this time.";
+    } catch (error) {
+      console.error("AI Assistant error:", error);
+      throw new Error("Failed to get AI response. Please try again.");
+    }
+  }
+
+  async analyzeEnvironmentalConditions(userId: number): Promise<string> {
+    try {
+      const context = await this.getCultivationContext(userId);
+      
+      if (context.environmentalData.length === 0) {
+        return "No environmental data available for analysis.";
+      }
+
+      const contextText = this.formatCultivationData(context);
+
+      const prompt = `Based on the following cultivation data, provide a comprehensive environmental analysis:
+
+${contextText}
+
+Please analyze:
+1. Current environmental conditions vs optimal ranges
+2. Any immediate concerns or alerts
+3. Recommendations for improvements
+4. Potential impact on plant health and yield
+
+Focus on temperature, humidity, CO2, and lighting conditions.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an expert cannabis cultivation environmental specialist. Analyze the provided data and give specific, actionable recommendations for optimal growing conditions."
+          },
+          { role: "user", content: prompt }
+        ],
+        max_tokens: 800,
+        temperature: 0.5
+      });
+
+      return response.choices[0].message.content || "Unable to analyze environmental conditions at this time.";
+    } catch (error) {
+      console.error("Environmental analysis error:", error);
+      throw new Error("Failed to analyze environmental conditions.");
+    }
+  }
+
+  async predictHarvestTiming(userId: number, growId: number): Promise<string> {
+    try {
+      const grow = await storage.getGrow(growId);
+      if (!grow) {
+        throw new Error("Grow not found");
+      }
+
+      const [observations, environmentalReadings] = await Promise.all([
+        storage.getPlantObservations(growId, 10),
+        storage.getEnvironmentalReadings(growId, 20)
+      ]);
+
+      const recentHarvests = await storage.getHarvestsByGrow(growId);
+
+      let contextText = `Grow Analysis for ${grow.name} (${grow.strain}):\n`;
+      contextText += `Current stage: ${grow.stage}\n`;
+      contextText += `Plant count: ${grow.plantCount}\n`;
+      contextText += `Room: ${grow.room}\n\n`;
+
+      if (observations.length > 0) {
+        contextText += "Recent Plant Observations:\n";
+        observations.forEach(obs => {
+          contextText += `- ${new Date(obs.observationDate).toLocaleDateString()}: ${obs.healthStatus}, ${obs.height}" height\n`;
+          if (obs.notes) contextText += `  ${obs.notes}\n`;
+        });
+        contextText += "\n";
+      }
+
+      if (environmentalReadings.length > 0) {
+        const avgTemp = environmentalReadings.reduce((sum, r) => sum + parseFloat(r.temperature), 0) / environmentalReadings.length;
+        const avgHumidity = environmentalReadings.reduce((sum, r) => sum + parseFloat(r.humidity), 0) / environmentalReadings.length;
+        contextText += `Average environmental conditions: ${avgTemp.toFixed(1)}°F, ${avgHumidity.toFixed(1)}% RH\n\n`;
+      }
+
+      const prompt = `${contextText}
+
+Based on this grow data, please predict:
+1. Optimal harvest timing
+2. Expected yield range
+3. Quality factors to monitor
+4. Recommended actions in the coming weeks
+
+Consider the strain characteristics, current plant health, and environmental conditions.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an expert cannabis cultivation consultant specializing in harvest timing and yield optimization. Provide specific, actionable predictions and recommendations."
+          },
+          { role: "user", content: prompt }
+        ],
+        max_tokens: 800,
+        temperature: 0.6
+      });
+
+      return response.choices[0].message.content || "Unable to predict harvest timing at this time.";
+    } catch (error) {
+      console.error("Harvest prediction error:", error);
+      throw new Error("Failed to predict harvest timing.");
+    }
+  }
+
+  async troubleshootPlantHealth(userId: number, symptoms: string): Promise<string> {
+    try {
+      const context = await this.getCultivationContext(userId);
+      const contextText = this.formatCultivationData(context);
+
+      const prompt = `Plant Health Troubleshooting Request:
+
+Current Cultivation Context:
+${contextText}
+
+Reported Symptoms: ${symptoms}
+
+Please provide:
+1. Likely causes of these symptoms
+2. Diagnostic steps to confirm the issue
+3. Treatment recommendations
+4. Prevention strategies
+5. Impact on yield/quality if untreated
+
+Consider the current environmental conditions and recent plant observations in your analysis.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          { 
+            role: "system", 
+            content: "You are an expert cannabis plant pathologist and cultivation troubleshooter. Provide detailed diagnostic and treatment recommendations based on symptoms and growing conditions."
+          },
+          { role: "user", content: prompt }
+        ],
+        max_tokens: 1000,
+        temperature: 0.5
+      });
+
+      return response.choices[0].message.content || "Unable to provide troubleshooting advice at this time.";
+    } catch (error) {
+      console.error("Plant health troubleshooting error:", error);
+      throw new Error("Failed to troubleshoot plant health issues.");
+    }
+  }
+}
+
+export const aiAssistant = new CannabisAIAssistant();
