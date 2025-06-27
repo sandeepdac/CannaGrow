@@ -2,25 +2,25 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 
 interface EnvironmentChartProps {
-  data: Array<{
-    timestamp: string;
-    temperature: number;
-    humidity: number;
-    co2Level: number;
-  }>;
+  data?: any; // Not used anymore, keeping for compatibility
 }
 
 export default function EnvironmentChart({ data }: EnvironmentChartProps) {
   const [timeRange, setTimeRange] = useState("7days");
 
+  const { data: chartData = [], isLoading } = useQuery({
+    queryKey: ["/api/environmental-chart"],
+  });
+
   // Transform data for the chart
-  const chartData = data.map(reading => ({
+  const transformedData = chartData.map((reading: any) => ({
     time: new Date(reading.timestamp).toLocaleDateString(),
-    temperature: parseFloat(reading.temperature?.toString() || "0"),
-    humidity: parseFloat(reading.humidity?.toString() || "0"),
-    co2: reading.co2Level || 0
+    temperature: reading.temperature,
+    humidity: reading.humidity,
+    co2: reading.co2Level
   }));
 
   return (

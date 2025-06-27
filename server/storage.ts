@@ -139,13 +139,28 @@ export class DatabaseStorage implements IStorage {
 
   // Harvests
   async getHarvests(userId: number, limit: number = 10): Promise<Harvest[]> {
-    return await db
-      .select()
+    const results = await db
+      .select({
+        id: harvests.id,
+        growId: harvests.growId,
+        strain: harvests.strain,
+        harvestDate: harvests.harvestDate,
+        wetWeight: harvests.wetWeight,
+        dryWeight: harvests.dryWeight,
+        quality: harvests.quality,
+        thcContent: harvests.thcContent,
+        cbdContent: harvests.cbdContent,
+        wastage: harvests.wastage,
+        notes: harvests.notes,
+        createdAt: harvests.createdAt,
+      })
       .from(harvests)
       .leftJoin(grows, eq(harvests.growId, grows.id))
       .where(eq(grows.userId, userId))
       .orderBy(desc(harvests.harvestDate))
       .limit(limit);
+    
+    return results;
   }
 
   async getHarvestsByGrow(growId: number): Promise<Harvest[]> {

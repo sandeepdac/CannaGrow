@@ -218,6 +218,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Environmental Chart Data
+  app.get("/api/environmental-chart", async (req, res) => {
+    try {
+      const activeGrows = await storage.getActiveGrows(mockUserId);
+      const chartData = [];
+
+      for (const grow of activeGrows) {
+        const readings = await storage.getEnvironmentalReadings(grow.id, 30);
+        for (const reading of readings) {
+          chartData.push({
+            timestamp: reading.timestamp?.toISOString() || new Date().toISOString(),
+            temperature: parseFloat(reading.temperature || "0"),
+            humidity: parseFloat(reading.humidity || "0"),
+            co2Level: reading.co2Level || 0,
+            growName: grow.name,
+            room: grow.room
+          });
+        }
+      }
+
+      // Sort by timestamp
+      chartData.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+      
+      res.json(chartData);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch environmental chart data" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
