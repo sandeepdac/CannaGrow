@@ -96,7 +96,9 @@ RESTful API endpoints organized by resource:
 - Session configuration with PostgreSQL store
 
 ## Changelog
-- June 27, 2025. Initial setup
+- June 27, 2025: Initial setup with comprehensive cannabis cultivation management system
+- June 27, 2025: Added AI assistant with RAG capabilities using OpenAI GPT-4o for cultivation insights
+- June 27, 2025: Seeded database with realistic cultivation data across all modules (9 grows, 93+ readings, 8 harvests)
 
 ## User Preferences
 
