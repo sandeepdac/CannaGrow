@@ -118,7 +118,7 @@ export default function Dashboard() {
         <MetricsGrid metrics={metrics} />
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <EnvironmentChart data={summary?.environmentalData || []} />
+          <EnvironmentChart />
           <LightingChart />
         </div>
 

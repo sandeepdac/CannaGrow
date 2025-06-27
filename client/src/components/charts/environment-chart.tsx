@@ -11,17 +11,32 @@ interface EnvironmentChartProps {
 export default function EnvironmentChart({ data }: EnvironmentChartProps) {
   const [timeRange, setTimeRange] = useState("7days");
 
-  const { data: chartData = [], isLoading } = useQuery({
+  const { data: chartData = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/environmental-chart"],
   });
 
   // Transform data for the chart
-  const transformedData = chartData.map((reading: any) => ({
+  const transformedData = Array.isArray(chartData) ? chartData.map((reading: any) => ({
     time: new Date(reading.timestamp).toLocaleDateString(),
     temperature: reading.temperature,
     humidity: reading.humidity,
     co2: reading.co2Level
-  }));
+  })) : [];
+
+  if (isLoading) {
+    return (
+      <Card className="shadow-sm border border-gray-200">
+        <CardHeader>
+          <CardTitle className="text-lg font-medium text-gray-900">Environmental Trends</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64 flex items-center justify-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cannabis-500"></div>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="shadow-sm border border-gray-200">
@@ -43,7 +58,7 @@ export default function EnvironmentChart({ data }: EnvironmentChartProps) {
       <CardContent>
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData}>
+            <LineChart data={transformedData}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="time" />
               <YAxis />
