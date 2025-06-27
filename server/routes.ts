@@ -9,7 +9,7 @@ import {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Mock user ID for now (in a real app, this would come from authentication)
-  const mockUserId = 1;
+  const mockUserId = 3;
 
   // Grows
   app.get("/api/grows", async (req, res) => {
@@ -256,7 +256,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Question is required" });
       }
 
-      const response = await aiAssistant.getAIResponse(1, question);
+      const response = await aiAssistant.getAIResponse(mockUserId, question);
       res.json({ response });
     } catch (error: any) {
       console.error("AI Assistant chat error:", error);
@@ -266,7 +266,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/ai-assistant/analyze-environment", async (req, res) => {
     try {
-      const analysis = await aiAssistant.analyzeEnvironmentalConditions(1);
+      const analysis = await aiAssistant.analyzeEnvironmentalConditions(mockUserId);
       res.json({ analysis });
     } catch (error: any) {
       console.error("Environmental analysis error:", error);
@@ -281,7 +281,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid grow ID" });
       }
 
-      const prediction = await aiAssistant.predictHarvestTiming(1, growId);
+      const prediction = await aiAssistant.predictHarvestTiming(mockUserId, growId);
       res.json({ prediction });
     } catch (error: any) {
       console.error("Harvest prediction error:", error);
@@ -296,7 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Symptoms description is required" });
       }
 
-      const advice = await aiAssistant.troubleshootPlantHealth(1, symptoms);
+      const advice = await aiAssistant.troubleshootPlantHealth(mockUserId, symptoms);
       res.json({ advice });
     } catch (error: any) {
       console.error("Plant health troubleshooting error:", error);
