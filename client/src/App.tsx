@@ -10,6 +10,7 @@ import HarvestLogs from "@/pages/harvest-logs";
 import PlantHealth from "@/pages/plant-health";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
+import AIAssistant from "@/pages/ai-assistant";
 import NotFound from "@/pages/not-found";
 import Sidebar from "@/components/sidebar";
 
@@ -26,6 +27,7 @@ function Router() {
           <Route path="/plant-health" component={PlantHealth} />
           <Route path="/reports" component={Reports} />
           <Route path="/settings" component={Settings} />
+          <Route path="/ai-assistant" component={AIAssistant} />
           <Route component={NotFound} />
         </Switch>
       </main>

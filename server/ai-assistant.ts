@@ -234,8 +234,8 @@ Focus on temperature, humidity, CO2, and lighting conditions.`;
       }
 
       if (environmentalReadings.length > 0) {
-        const avgTemp = environmentalReadings.reduce((sum, r) => sum + parseFloat(r.temperature), 0) / environmentalReadings.length;
-        const avgHumidity = environmentalReadings.reduce((sum, r) => sum + parseFloat(r.humidity), 0) / environmentalReadings.length;
+        const avgTemp = environmentalReadings.reduce((sum, r) => sum + parseFloat(r.temperature || "0"), 0) / environmentalReadings.length;
+        const avgHumidity = environmentalReadings.reduce((sum, r) => sum + parseFloat(r.humidity || "0"), 0) / environmentalReadings.length;
         contextText += `Average environmental conditions: ${avgTemp.toFixed(1)}°F, ${avgHumidity.toFixed(1)}% RH\n\n`;
       }
 

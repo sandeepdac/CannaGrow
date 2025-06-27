@@ -1,0 +1,392 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Send, Bot, User, Brain, TrendingUp, Bug, Lightbulb, Loader2 } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
+
+interface ChatMessage {
+  id: string;
+  type: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
+export default function AIAssistant() {
+  const [question, setQuestion] = useState("");
+  const [symptoms, setSymptoms] = useState("");
+  const [selectedGrowId, setSelectedGrowId] = useState<number | null>(null);
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+
+  const { data: summary } = useQuery({
+    queryKey: ["/api/dashboard/summary"],
+  });
+
+  const chatMutation = useMutation({
+    mutationFn: async (question: string) => {
+      const response = await apiRequest("/api/ai-assistant/chat", {
+        method: "POST",
+        body: JSON.stringify({ question })
+      });
+      return response.json();
+    },
+    onSuccess: (data, question) => {
+      const userMessage: ChatMessage = {
+        id: Date.now().toString() + '-user',
+        type: 'user',
+        content: question,
+        timestamp: new Date()
+      };
+      
+      const assistantMessage: ChatMessage = {
+        id: Date.now().toString() + '-assistant',
+        type: 'assistant',
+        content: data.response,
+        timestamp: new Date()
+      };
+
+      setChatHistory(prev => [...prev, userMessage, assistantMessage]);
+      setQuestion("");
+    }
+  });
+
+  const environmentAnalysisMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("/api/ai-assistant/analyze-environment");
+      return response.json();
+    }
+  });
+
+  const harvestPredictionMutation = useMutation({
+    mutationFn: async (growId: number) => {
+      const response = await apiRequest(`/api/ai-assistant/predict-harvest/${growId}`);
+      return response.json();
+    }
+  });
+
+  const troubleshootMutation = useMutation({
+    mutationFn: async (symptoms: string) => {
+      const response = await apiRequest("/api/ai-assistant/troubleshoot", {
+        method: "POST",
+        body: JSON.stringify({ symptoms })
+      });
+      return response.json();
+    },
+    onSuccess: () => {
+      setSymptoms("");
+    }
+  });
+
+  const handleSendMessage = () => {
+    if (question.trim()) {
+      chatMutation.mutate(question.trim());
+    }
+  };
+
+  const handleAnalyzeEnvironment = () => {
+    environmentAnalysisMutation.mutate();
+  };
+
+  const handlePredictHarvest = () => {
+    if (selectedGrowId) {
+      harvestPredictionMutation.mutate(selectedGrowId);
+    }
+  };
+
+  const handleTroubleshoot = () => {
+    if (symptoms.trim()) {
+      troubleshootMutation.mutate(symptoms.trim());
+    }
+  };
+
+  const activeGrows = summary?.activeGrows || [];
+
+  return (
+    <>
+      <header className="bg-white shadow-sm border-b border-gray-200 px-6 py-4">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-900 flex items-center">
+            <Bot className="w-8 h-8 mr-3 text-cannabis-500" />
+            AI Cultivation Assistant
+          </h1>
+          <p className="text-sm text-gray-600">Get intelligent insights and recommendations for your cannabis cultivation</p>
+        </div>
+      </header>
+
+      <div className="p-6">
+        <Tabs defaultValue="chat" className="w-full">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="chat" className="flex items-center">
+              <Bot className="w-4 h-4 mr-2" />
+              Chat
+            </TabsTrigger>
+            <TabsTrigger value="environment" className="flex items-center">
+              <TrendingUp className="w-4 h-4 mr-2" />
+              Environment
+            </TabsTrigger>
+            <TabsTrigger value="harvest" className="flex items-center">
+              <Lightbulb className="w-4 h-4 mr-2" />
+              Harvest
+            </TabsTrigger>
+            <TabsTrigger value="troubleshoot" className="flex items-center">
+              <Bug className="w-4 h-4 mr-2" />
+              Troubleshoot
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="chat" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <Brain className="w-5 h-5 mr-2 text-cannabis-500" />
+                  Cannabis Cultivation Expert
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {/* Chat History */}
+                <div className="space-y-4 mb-4 max-h-96 overflow-y-auto">
+                  {chatHistory.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <Bot className="w-12 h-12 mx-auto mb-3 text-gray-400" />
+                      <p>Ask me anything about cannabis cultivation!</p>
+                      <p className="text-sm">I can help with growing techniques, environmental optimization, pest management, and harvest timing.</p>
+                    </div>
+                  )}
+                  
+                  {chatHistory.map((message) => (
+                    <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-3xl rounded-lg px-4 py-2 ${
+                        message.type === 'user' 
+                          ? 'bg-cannabis-500 text-white' 
+                          : 'bg-gray-100 text-gray-900'
+                      }`}>
+                        <div className="flex items-start space-x-2">
+                          {message.type === 'assistant' && (
+                            <Bot className="w-5 h-5 mt-0.5 text-cannabis-500" />
+                          )}
+                          {message.type === 'user' && (
+                            <User className="w-5 h-5 mt-0.5 text-white" />
+                          )}
+                          <div className="flex-1">
+                            <p className="whitespace-pre-wrap">{message.content}</p>
+                            <p className={`text-xs mt-1 ${
+                              message.type === 'user' ? 'text-cannabis-100' : 'text-gray-500'
+                            }`}>
+                              {message.timestamp.toLocaleTimeString()}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Chat Input */}
+                <div className="flex space-x-2">
+                  <Input
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    placeholder="Ask about growing techniques, environmental conditions, pest management..."
+                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                    disabled={chatMutation.isPending}
+                  />
+                  <Button 
+                    onClick={handleSendMessage}
+                    disabled={!question.trim() || chatMutation.isPending}
+                    className="cannabis-gradient text-white"
+                  >
+                    {chatMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="environment" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Environmental Analysis</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-gray-600">
+                  Get AI-powered analysis of your current environmental conditions and recommendations for optimization.
+                </p>
+                
+                <Button 
+                  onClick={handleAnalyzeEnvironment}
+                  disabled={environmentAnalysisMutation.isPending}
+                  className="cannabis-gradient text-white w-full"
+                >
+                  {environmentAnalysisMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : (
+                    <TrendingUp className="w-4 h-4 mr-2" />
+                  )}
+                  Analyze Current Environment
+                </Button>
+
+                {environmentAnalysisMutation.data && (
+                  <Card className="mt-4">
+                    <CardContent className="pt-6">
+                      <div className="flex items-start space-x-3">
+                        <Bot className="w-5 h-5 mt-1 text-cannabis-500" />
+                        <div className="flex-1">
+                          <h4 className="font-medium mb-2">Environmental Analysis Results</h4>
+                          <p className="whitespace-pre-wrap text-gray-700">
+                            {environmentAnalysisMutation.data.analysis}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="harvest" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Harvest Prediction</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-gray-600">
+                  Get AI predictions for optimal harvest timing based on your grow data and plant observations.
+                </p>
+
+                {activeGrows.length > 0 ? (
+                  <>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Select a grow for harvest prediction:</label>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {activeGrows.map((grow: any) => (
+                          <Card 
+                            key={grow.id} 
+                            className={`cursor-pointer transition-colors ${
+                              selectedGrowId === grow.id 
+                                ? 'border-cannabis-500 bg-cannabis-50' 
+                                : 'hover:border-gray-300'
+                            }`}
+                            onClick={() => setSelectedGrowId(grow.id)}
+                          >
+                            <CardContent className="p-4">
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <h4 className="font-medium">{grow.name}</h4>
+                                  <p className="text-sm text-gray-600">{grow.strain} - {grow.stage}</p>
+                                  <Badge variant="secondary" className="mt-1">
+                                    {grow.plantCount} plants
+                                  </Badge>
+                                </div>
+                                {selectedGrowId === grow.id && (
+                                  <div className="w-4 h-4 bg-cannabis-500 rounded-full"></div>
+                                )}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+                      </div>
+                    </div>
+
+                    <Button 
+                      onClick={handlePredictHarvest}
+                      disabled={!selectedGrowId || harvestPredictionMutation.isPending}
+                      className="cannabis-gradient text-white w-full"
+                    >
+                      {harvestPredictionMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      ) : (
+                        <Lightbulb className="w-4 h-4 mr-2" />
+                      )}
+                      Predict Harvest Timing
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-gray-500 text-center py-8">
+                    No active grows available for harvest prediction.
+                  </p>
+                )}
+
+                {harvestPredictionMutation.data && (
+                  <Card className="mt-4">
+                    <CardContent className="pt-6">
+                      <div className="flex items-start space-x-3">
+                        <Bot className="w-5 h-5 mt-1 text-cannabis-500" />
+                        <div className="flex-1">
+                          <h4 className="font-medium mb-2">Harvest Prediction Results</h4>
+                          <p className="whitespace-pre-wrap text-gray-700">
+                            {harvestPredictionMutation.data.prediction}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="troubleshoot" className="space-y-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Plant Health Troubleshooting</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-gray-600">
+                  Describe any plant health issues or symptoms you're observing, and get AI-powered diagnostic advice.
+                </p>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Describe the symptoms or issues:</label>
+                  <Textarea
+                    value={symptoms}
+                    onChange={(e) => setSymptoms(e.target.value)}
+                    placeholder="E.g., leaves turning yellow, brown spots appearing, stunted growth, etc."
+                    rows={4}
+                  />
+                </div>
+
+                <Button 
+                  onClick={handleTroubleshoot}
+                  disabled={!symptoms.trim() || troubleshootMutation.isPending}
+                  className="cannabis-gradient text-white w-full"
+                >
+                  {troubleshootMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : (
+                    <Bug className="w-4 h-4 mr-2" />
+                  )}
+                  Get Troubleshooting Advice
+                </Button>
+
+                {troubleshootMutation.data && (
+                  <Card className="mt-4">
+                    <CardContent className="pt-6">
+                      <div className="flex items-start space-x-3">
+                        <Bot className="w-5 h-5 mt-1 text-cannabis-500" />
+                        <div className="flex-1">
+                          <h4 className="font-medium mb-2">Troubleshooting Results</h4>
+                          <p className="whitespace-pre-wrap text-gray-700">
+                            {troubleshootMutation.data.advice}
+                          </p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </>
+  );
+}
