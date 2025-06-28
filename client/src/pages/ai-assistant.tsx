@@ -324,9 +324,10 @@ export default function AIAssistant() {
                   <Input
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
-                    placeholder="Ask about growing techniques, environmental conditions, pest management..."
-                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+                    placeholder="Ask me anything about your cultivation setup, strains, environmental conditions, or growing techniques..."
+                    onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
                     disabled={chatMutation.isPending}
+                    className="flex-1"
                   />
                   <Button 
                     onClick={handleSendMessage}
