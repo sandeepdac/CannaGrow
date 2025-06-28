@@ -125,7 +125,7 @@ export default function AIAssistant() {
         content: data.plan,
         timestamp: new Date()
       };
-      setMessages((prev: ChatMessage[]) => [...prev, assistantMessage]);
+      setChatHistory((prev: ChatMessage[]) => [...prev, assistantMessage]);
     }
   });
 
@@ -141,7 +141,7 @@ export default function AIAssistant() {
         content: data.prediction,
         timestamp: new Date()
       };
-      setMessages((prev: ChatMessage[]) => [...prev, assistantMessage]);
+      setChatHistory((prev: ChatMessage[]) => [...prev, assistantMessage]);
     }
   });
 
@@ -161,7 +161,7 @@ export default function AIAssistant() {
         content: data.optimization,
         timestamp: new Date()
       };
-      setMessages((prev: ChatMessage[]) => [...prev, assistantMessage]);
+      setChatHistory((prev: ChatMessage[]) => [...prev, assistantMessage]);
     }
   });
 
@@ -229,38 +229,94 @@ export default function AIAssistant() {
                 <div className="space-y-4 mb-4 max-h-96 overflow-y-auto">
                   {chatHistory.length === 0 && (
                     <div className="text-center py-8 text-gray-500">
-                      <Bot className="w-12 h-12 mx-auto mb-3 text-gray-400" />
-                      <p>Ask me anything about cannabis cultivation!</p>
-                      <p className="text-sm">I can help with growing techniques, environmental optimization, pest management, and harvest timing.</p>
+                      <Bot className="w-12 h-12 mx-auto mb-3 text-cannabis-400" />
+                      <div className="space-y-3">
+                        <h3 className="text-lg font-semibold text-gray-700">Cannabis Cultivation AI Assistant</h3>
+                        <p className="text-sm text-gray-600 max-w-md mx-auto">
+                          I have complete access to your cultivation data and can provide personalized advice based on your actual grow conditions.
+                        </p>
+                        <div className="grid grid-cols-2 gap-4 mt-6 max-w-lg mx-auto text-xs">
+                          <div className="bg-gray-50 p-3 rounded-lg text-left">
+                            <h4 className="font-medium text-gray-700 mb-2">I can analyze:</h4>
+                            <ul className="text-gray-600 space-y-1">
+                              <li>• Your {(summary as any)?.activeGrows?.length || 0} active grows</li>
+                              <li>• Environmental patterns</li>
+                              <li>• Plant health trends</li>
+                              <li>• System alerts & issues</li>
+                            </ul>
+                          </div>
+                          <div className="bg-gray-50 p-3 rounded-lg text-left">
+                            <h4 className="font-medium text-gray-700 mb-2">Ask me about:</h4>
+                            <ul className="text-gray-600 space-y-1">
+                              <li>• Strain optimization</li>
+                              <li>• Environmental tuning</li>
+                              <li>• Problem diagnosis</li>
+                              <li>• Harvest timing</li>
+                            </ul>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )}
                   
                   {chatHistory.map((message) => (
                     <div key={message.id} className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-3xl rounded-lg px-4 py-2 ${
+                      <div className={`max-w-4xl rounded-lg px-4 py-3 ${
                         message.type === 'user' 
                           ? 'bg-cannabis-500 text-white' 
-                          : 'bg-gray-100 text-gray-900'
+                          : 'bg-gray-50 border text-gray-900'
                       }`}>
-                        <div className="flex items-start space-x-2">
+                        <div className="flex items-start space-x-3">
                           {message.type === 'assistant' && (
-                            <Bot className="w-5 h-5 mt-0.5 text-cannabis-500" />
+                            <Bot className="w-5 h-5 mt-0.5 text-cannabis-500 flex-shrink-0" />
                           )}
                           {message.type === 'user' && (
-                            <User className="w-5 h-5 mt-0.5 text-white" />
+                            <User className="w-5 h-5 mt-0.5 text-white flex-shrink-0" />
                           )}
-                          <div className="flex-1">
-                            <p className="whitespace-pre-wrap">{message.content}</p>
-                            <p className={`text-xs mt-1 ${
-                              message.type === 'user' ? 'text-cannabis-100' : 'text-gray-500'
-                            }`}>
-                              {message.timestamp.toLocaleTimeString()}
-                            </p>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className={`text-xs font-medium ${
+                                message.type === 'user' ? 'text-cannabis-100' : 'text-gray-600'
+                              }`}>
+                                {message.type === 'user' ? 'You' : 'AI Assistant'}
+                              </span>
+                              <span className={`text-xs ${
+                                message.type === 'user' ? 'text-cannabis-200' : 'text-gray-400'
+                              }`}>
+                                {message.timestamp.toLocaleTimeString()}
+                              </span>
+                            </div>
+                            <div className="prose prose-sm max-w-none">
+                              <p className="whitespace-pre-wrap leading-relaxed m-0">{message.content}</p>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
                   ))}
+                  
+                  {chatMutation.isPending && (
+                    <div className="flex justify-start">
+                      <div className="bg-gray-50 border rounded-lg px-4 py-3">
+                        <div className="flex items-start space-x-3">
+                          <Bot className="w-5 h-5 mt-0.5 text-cannabis-500 flex-shrink-0" />
+                          <div className="flex-1">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="text-xs font-medium text-gray-600">AI Assistant</span>
+                            </div>
+                            <div className="flex items-center">
+                              <div className="animate-pulse text-gray-600">
+                                <span className="inline-block w-2 h-2 bg-cannabis-500 rounded-full mr-1 animate-bounce"></span>
+                                <span className="inline-block w-2 h-2 bg-cannabis-500 rounded-full mr-1 animate-bounce" style={{animationDelay: '0.1s'}}></span>
+                                <span className="inline-block w-2 h-2 bg-cannabis-500 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></span>
+                              </div>
+                              <span className="text-sm text-gray-600 ml-2">Analyzing your cultivation data...</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Chat Input */}

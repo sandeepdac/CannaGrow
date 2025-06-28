@@ -255,7 +255,8 @@ Focus on temperature, humidity, CO2, and lighting conditions.`;
       if (observations.length > 0) {
         contextText += "Recent Plant Observations:\n";
         observations.forEach(obs => {
-          contextText += `- ${new Date(obs.observationDate).toLocaleDateString()}: ${obs.healthStatus}, ${obs.height}" height\n`;
+          const dateStr = obs.observationDate ? new Date(obs.observationDate).toLocaleDateString() : 'No date';
+          contextText += `- ${dateStr}: ${obs.healthStatus}, ${obs.height}" height\n`;
           if (obs.notes) contextText += `  ${obs.notes}\n`;
         });
         contextText += "\n";
