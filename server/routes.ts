@@ -304,6 +304,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Advanced AI Features
+  app.post("/api/ai-assistant/dynamic-grow-plan", async (req, res) => {
+    try {
+      const { strain, growStage } = req.body;
+      if (!strain || !growStage) {
+        return res.status(400).json({ error: "Strain and grow stage are required" });
+      }
+
+      const plan = await aiAssistant.generateDynamicGrowPlan(mockUserId, strain, growStage);
+      res.json({ plan });
+    } catch (error: any) {
+      console.error("Dynamic grow plan generation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/ai-assistant/predict-issues/:growId", async (req, res) => {
+    try {
+      const growId = parseInt(req.params.growId);
+      if (isNaN(growId)) {
+        return res.status(400).json({ error: "Invalid grow ID" });
+      }
+
+      const prediction = await aiAssistant.predictIssueDetection(mockUserId, growId);
+      res.json({ prediction });
+    } catch (error: any) {
+      console.error("Issue prediction error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/ai-assistant/strain-optimization", async (req, res) => {
+    try {
+      const { strain } = req.body;
+      if (!strain) {
+        return res.status(400).json({ error: "Strain name is required" });
+      }
+
+      const optimization = await aiAssistant.generateStrainOptimization(mockUserId, strain);
+      res.json({ optimization });
+    } catch (error: any) {
+      console.error("Strain optimization error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
