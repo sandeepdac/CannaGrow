@@ -118,42 +118,70 @@ export class CannabisAIAssistant {
     return contextText;
   }
 
-  async getAIResponse(userId: number, userQuestion: string): Promise<string> {
+  async getAIResponse(userId: number, userQuestion: string, conversationHistory: any[] = []): Promise<string> {
     try {
       const context = await this.getCultivationContext(userId);
       const contextText = this.formatCultivationData(context);
 
-      const systemPrompt = `You are an expert cannabis cultivation advisor with deep knowledge of:
-- Cannabis genetics, strains, and breeding
-- Environmental control (temperature, humidity, CO2, lighting)
-- Plant nutrition and feeding schedules
-- Pest and disease management
-- Harvest timing and quality optimization
-- Equipment selection and setup
-- Compliance and regulations
+      const systemPrompt = `You are an advanced cannabis cultivation AI assistant with comprehensive expertise in:
 
-You have access to the user's current cultivation data. Provide specific, actionable advice based on their actual grow conditions. Always consider their current:
-- Growth stages and plant counts
-- Environmental readings
-- Recent observations and alerts
-- Historical harvest performance
+**Core Knowledge Areas:**
+- Cannabis genetics, strain profiles, and breeding techniques
+- Environmental control systems (HVAC, lighting, CO2, humidity)
+- Plant nutrition science and feeding protocols
+- Integrated pest management and disease prevention
+- Harvest timing optimization and post-harvest processing
+- Equipment selection, setup, and maintenance
+- Compliance regulations and safety protocols
+- Data analysis and cultivation metrics
 
-Be professional, knowledgeable, and practical. Provide clear recommendations with reasoning.`;
+**Your Capabilities:**
+- Analyze real cultivation data to provide personalized recommendations
+- Remember conversation context and build on previous discussions
+- Identify patterns in environmental and plant health data
+- Predict potential issues before they become problems
+- Provide step-by-step troubleshooting guidance
+- Calculate optimal timing for all cultivation activities
+- Recommend equipment and setup modifications
 
-      const userPrompt = `${contextText}
+**Communication Style:**
+- Be conversational yet professional, like ChatGPT
+- Provide detailed explanations when asked
+- Ask clarifying questions when needed
+- Reference previous conversation points
+- Offer multiple solution approaches when appropriate
+- Always base recommendations on actual data provided
 
-User Question: ${userQuestion}
+**Current Cultivation Context:**
+${contextText}
 
-Please provide specific advice based on my current cultivation data above. If you notice any issues in my environmental conditions or plant health, please highlight them and suggest solutions.`;
+Use this real data to provide specific, actionable advice. Always consider the user's actual growing conditions, not general advice.`;
+
+      // Build conversation messages with history
+      const messages: Array<{role: "system" | "user" | "assistant", content: string}> = [
+        { role: "system", content: systemPrompt }
+      ];
+
+      // Add conversation history (last 6 messages to maintain context)
+      const recentHistory = conversationHistory.slice(-6);
+      recentHistory.forEach((msg: any) => {
+        const role = msg.type === 'user' ? 'user' : 'assistant';
+        messages.push({
+          role: role as "user" | "assistant",
+          content: msg.content
+        });
+      });
+
+      // Add current question
+      messages.push({ role: "user" as const, content: userQuestion });
 
       const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
-        max_tokens: 1000,
-        temperature: 0.7
+        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+        messages,
+        max_tokens: 1500,
+        temperature: 0.7,
+        presence_penalty: 0.1,
+        frequency_penalty: 0.1
       });
 
       return response.choices[0].message.content || "I apologize, but I couldn't generate a response at this time.";

@@ -251,12 +251,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI Assistant Routes
   app.post("/api/ai-assistant/chat", async (req, res) => {
     try {
-      const { question } = req.body;
+      const { question, conversationHistory } = req.body;
       if (!question) {
         return res.status(400).json({ error: "Question is required" });
       }
 
-      const response = await aiAssistant.getAIResponse(mockUserId, question);
+      const response = await aiAssistant.getAIResponse(mockUserId, question, conversationHistory || []);
       res.json({ response });
     } catch (error: any) {
       console.error("AI Assistant chat error:", error);

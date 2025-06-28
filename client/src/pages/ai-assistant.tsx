@@ -31,7 +31,10 @@ export default function AIAssistant() {
       const response = await fetch("/api/ai-assistant/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question })
+        body: JSON.stringify({ 
+          question,
+          conversationHistory: chatHistory 
+        })
       });
       return response.json();
     },
