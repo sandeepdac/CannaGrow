@@ -2,7 +2,13 @@
 
 ## Overview
 
-This is a full-stack cannabis cultivation management system built with React, Express, and PostgreSQL. The application helps growers track environmental conditions, manage grow cycles, record harvests, and monitor plant health across multiple cultivation rooms. It features a modern dashboard with real-time environmental metrics, data visualization, and comprehensive cultivation logging.
+This is a full-stack cannabis cultivation management system built with React, Express, and PostgreSQL. The application helps growers track environmental conditions, manage grow cycles, record harvests, and monitor plant health across multiple cultivation rooms. It features a modern dashboard with real-time environmental metrics, data visualization, comprehensive cultivation logging, and advanced AI-powered cultivation assistance with RAG capabilities.
+
+The platform now includes sophisticated AI features powered by OpenAI's GPT-4o that provide:
+- Dynamic grow plans personalized to specific strains and growing conditions
+- Predictive issue detection to prevent problems before they occur
+- Strain-specific optimization recommendations based on genetics and user data
+- Environmental analysis and plant health troubleshooting
 
 ## System Architecture
 
@@ -49,8 +55,17 @@ RESTful API endpoints organized by resource:
 - **Lighting Control**: Automated lighting schedule management
 - **Harvest Logs**: Comprehensive harvest tracking and quality assessment
 - **Plant Health**: Growth monitoring and observation logging
+- **AI Assistant**: Advanced RAG-powered cultivation guidance and optimization
 - **Reports**: Data analytics and cultivation insights
 - **Settings**: System configuration and user preferences
+
+### AI-Powered Features
+- **Dynamic Grow Plans**: Strain-specific cultivation schedules that adapt based on real-time sensor data and environmental conditions
+- **Predictive Issue Detection**: Machine learning analysis of environmental patterns to predict and prevent mold, nutrient deficiencies, and pest infestations
+- **Strain-Specific Optimization**: Genetic profile analysis with cultivation recommendations based on cannabinoid/terpene profiles and best practices
+- **Environmental Analysis**: Real-time assessment of growing conditions with actionable optimization suggestions
+- **Plant Health Diagnostics**: Symptom-based troubleshooting with treatment recommendations
+- **Harvest Timing Predictions**: Optimal harvest window calculations based on plant development and environmental factors
 
 ## Data Flow
 
@@ -99,6 +114,7 @@ RESTful API endpoints organized by resource:
 - June 27, 2025: Initial setup with comprehensive cannabis cultivation management system
 - June 27, 2025: Added AI assistant with RAG capabilities using OpenAI GPT-4o for cultivation insights
 - June 27, 2025: Seeded database with realistic cultivation data across all modules (9 grows, 93+ readings, 8 harvests)
+- June 27, 2025: Implemented advanced AI features - dynamic grow plans, predictive issue detection, and strain-specific optimization
 
 ## User Preferences
 

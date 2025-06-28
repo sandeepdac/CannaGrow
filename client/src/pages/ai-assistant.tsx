@@ -105,6 +105,79 @@ export default function AIAssistant() {
     }
   };
 
+  // New advanced AI features
+  const growPlanMutation = useMutation({
+    mutationFn: async ({ strain, growStage }: { strain: string; growStage: string }) => {
+      const response = await fetch("/api/ai-assistant/dynamic-grow-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ strain, growStage })
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const assistantMessage: ChatMessage = {
+        id: Date.now().toString(),
+        type: 'assistant',
+        content: data.plan,
+        timestamp: new Date()
+      };
+      setMessages((prev: ChatMessage[]) => [...prev, assistantMessage]);
+    }
+  });
+
+  const issuePredictionMutation = useMutation({
+    mutationFn: async (growId: number) => {
+      const response = await fetch(`/api/ai-assistant/predict-issues/${growId}`);
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const assistantMessage: ChatMessage = {
+        id: Date.now().toString(),
+        type: 'assistant',
+        content: data.prediction,
+        timestamp: new Date()
+      };
+      setMessages((prev: ChatMessage[]) => [...prev, assistantMessage]);
+    }
+  });
+
+  const strainOptimizationMutation = useMutation({
+    mutationFn: async (strain: string) => {
+      const response = await fetch("/api/ai-assistant/strain-optimization", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ strain })
+      });
+      return response.json();
+    },
+    onSuccess: (data) => {
+      const assistantMessage: ChatMessage = {
+        id: Date.now().toString(),
+        type: 'assistant',
+        content: data.optimization,
+        timestamp: new Date()
+      };
+      setMessages((prev: ChatMessage[]) => [...prev, assistantMessage]);
+    }
+  });
+
+  const handleGenerateGrowPlan = (strain: string, growStage: string) => {
+    if (strain && growStage) {
+      growPlanMutation.mutate({ strain, growStage });
+    }
+  };
+
+  const handlePredictIssues = (growId: number) => {
+    issuePredictionMutation.mutate(growId);
+  };
+
+  const handleStrainOptimization = (strain: string) => {
+    if (strain) {
+      strainOptimizationMutation.mutate(strain);
+    }
+  };
+
   const activeGrows = (summary as any)?.activeGrows || [];
 
   return (
