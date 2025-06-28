@@ -14,6 +14,211 @@ interface CultivationContext {
 }
 
 export class CannabisAIAssistant {
+  // Advanced data analytics for LLM-like intelligence
+  private analyzeEnvironmentalTrends(readings: any[]): any {
+    if (readings.length < 2) return null;
+    
+    const metrics = {
+      temperature: readings.map(r => parseFloat(r.temperature || "0")),
+      humidity: readings.map(r => parseFloat(r.humidity || "0")),
+      co2: readings.map(r => r.co2Level || 0),
+      light: readings.map(r => r.lightIntensity || 0)
+    };
+
+    return {
+      temperature: {
+        current: metrics.temperature[0],
+        average: metrics.temperature.reduce((a, b) => a + b) / metrics.temperature.length,
+        trend: metrics.temperature[0] - metrics.temperature[metrics.temperature.length - 1],
+        stability: this.calculateStability(metrics.temperature)
+      },
+      humidity: {
+        current: metrics.humidity[0],
+        average: metrics.humidity.reduce((a, b) => a + b) / metrics.humidity.length,
+        trend: metrics.humidity[0] - metrics.humidity[metrics.humidity.length - 1],
+        stability: this.calculateStability(metrics.humidity)
+      },
+      vpd: this.calculateVPD(metrics.temperature[0], metrics.humidity[0]),
+      co2Efficiency: this.analyzeCO2Efficiency(metrics.co2, metrics.light),
+      lightUtilization: this.analyzeLightUtilization(metrics.light, metrics.temperature)
+    };
+  }
+
+  private calculateStability(values: number[]): string {
+    const variance = values.reduce((acc, val, i, arr) => 
+      acc + Math.pow(val - arr.reduce((a, b) => a + b) / arr.length, 2), 0) / values.length;
+    const stdDev = Math.sqrt(variance);
+    return stdDev < 2 ? "stable" : stdDev < 5 ? "moderate" : "unstable";
+  }
+
+  private calculateVPD(temp: number, humidity: number): number {
+    const tempC = (temp - 32) * 5/9;
+    const svp = 0.6108 * Math.exp(17.27 * tempC / (tempC + 237.3));
+    return svp * (1 - humidity / 100);
+  }
+
+  private analyzeCO2Efficiency(co2Levels: number[], lightLevels: number[]): string {
+    const avgCO2 = co2Levels.reduce((a, b) => a + b) / co2Levels.length;
+    const avgLight = lightLevels.reduce((a, b) => a + b) / lightLevels.length;
+    
+    if (avgLight > 800 && avgCO2 > 1000) return "optimized";
+    if (avgLight > 600 && avgCO2 > 800) return "good";
+    return "suboptimal";
+  }
+
+  private analyzeLightUtilization(lightLevels: number[], temperatures: number[]): string {
+    const avgLight = lightLevels.reduce((a, b) => a + b) / lightLevels.length;
+    const avgTemp = temperatures.reduce((a, b) => a + b) / temperatures.length;
+    
+    if (avgLight > 800 && avgTemp < 84) return "excellent";
+    if (avgLight > 600 && avgTemp < 86) return "good";
+    return "needs optimization";
+  }
+
+  private generatePlantHealthInsights(observations: any[]): any {
+    const healthTrends = observations.reduce((acc: any, obs) => {
+      const week = Math.floor((Date.now() - new Date(obs.observationDate || Date.now()).getTime()) / (7 * 24 * 60 * 60 * 1000));
+      if (!acc[week]) acc[week] = [];
+      acc[week].push(obs.healthStatus);
+      return acc;
+    }, {});
+
+    const growthRate = observations.length > 1 ? 
+      (observations[0].height - observations[observations.length - 1].height) / observations.length : 0;
+
+    return {
+      healthTrend: this.calculateHealthTrend(healthTrends),
+      growthRate: growthRate.toFixed(1),
+      concernFlags: this.identifyConcernFlags(observations)
+    };
+  }
+
+  private calculateHealthTrend(healthTrends: any): string {
+    const weeks = Object.keys(healthTrends).sort((a, b) => parseInt(a) - parseInt(b));
+    if (weeks.length < 2) return "insufficient data";
+    
+    const recent = healthTrends[weeks[0]];
+    const older = healthTrends[weeks[weeks.length - 1]];
+    
+    const recentHealthScore = this.getHealthScore(recent);
+    const olderHealthScore = this.getHealthScore(older);
+    
+    if (recentHealthScore > olderHealthScore) return "improving";
+    if (recentHealthScore < olderHealthScore) return "declining";
+    return "stable";
+  }
+
+  private getHealthScore(healthStatuses: string[]): number {
+    const scores = { excellent: 5, good: 4, fair: 3, poor: 2, critical: 1 };
+    return healthStatuses.reduce((sum, status) => sum + (scores[status.toLowerCase() as keyof typeof scores] || 3), 0) / healthStatuses.length;
+  }
+
+  private identifyConcernFlags(observations: any[]): string[] {
+    const flags = [];
+    const recentObs = observations.slice(0, 3);
+    
+    if (recentObs.some(obs => obs.healthStatus.toLowerCase().includes('poor'))) {
+      flags.push("declining_health");
+    }
+    if (recentObs.some(obs => obs.notes?.toLowerCase().includes('yellow'))) {
+      flags.push("nutrient_deficiency");
+    }
+    if (recentObs.some(obs => obs.notes?.toLowerCase().includes('pest'))) {
+      flags.push("pest_pressure");
+    }
+    
+    return flags;
+  }
+
+  private generateFacilityInsights(context: CultivationContext): any {
+    let overallScore = 100;
+    const optimizations = [];
+    const predictedIssues = [];
+    const recommendedActions = [];
+    let riskLevel = "low";
+
+    // Analyze environmental conditions across all grows
+    const environmentalRisks = [];
+    context.environmentalData.forEach(data => {
+      const analytics = this.analyzeEnvironmentalTrends(data.readings);
+      if (analytics) {
+        if (analytics.vpd < 0.4 || analytics.vpd > 1.6) {
+          environmentalRisks.push(`VPD out of range in ${data.grow.room}`);
+          overallScore -= 10;
+        }
+        if (analytics.co2Efficiency === "suboptimal") {
+          optimizations.push("CO2 optimization");
+          overallScore -= 5;
+        }
+        if (analytics.lightUtilization === "needs optimization") {
+          optimizations.push("lighting efficiency");
+          overallScore -= 8;
+        }
+        if (analytics.temperature.stability === "unstable") {
+          predictedIssues.push("temperature fluctuations");
+          overallScore -= 15;
+        }
+      }
+    });
+
+    // Analyze plant health trends
+    if (context.plantObservations.length > 0) {
+      const healthInsights = this.generatePlantHealthInsights(context.plantObservations);
+      if (healthInsights.healthTrend === "declining") {
+        predictedIssues.push("plant health decline");
+        overallScore -= 20;
+        riskLevel = "high";
+      }
+      if (healthInsights.concernFlags.includes("nutrient_deficiency")) {
+        recommendedActions.push("nutrient analysis and adjustment");
+        overallScore -= 10;
+      }
+      if (healthInsights.concernFlags.includes("pest_pressure")) {
+        predictedIssues.push("pest infestation risk");
+        recommendedActions.push("implement IPM protocols");
+        overallScore -= 15;
+      }
+    }
+
+    // Analyze system alerts
+    const criticalAlerts = context.systemAlerts.filter(alert => 
+      alert.type.toLowerCase().includes('critical') || 
+      alert.type.toLowerCase().includes('error')
+    );
+    if (criticalAlerts.length > 0) {
+      overallScore -= criticalAlerts.length * 5;
+      recommendedActions.push("address critical system alerts");
+      if (criticalAlerts.length > 2) riskLevel = "high";
+    }
+
+    // Growth stage analysis
+    const floweringGrows = context.activeGrows.filter(grow => 
+      grow.stage.toLowerCase().includes('flower')
+    );
+    if (floweringGrows.length > 0) {
+      recommendedActions.push("monitor harvest readiness");
+      optimizations.push("harvest timing optimization");
+    }
+
+    // Set risk level based on overall score
+    if (overallScore > 80) riskLevel = "low";
+    else if (overallScore > 60) riskLevel = "medium";
+    else riskLevel = "high";
+
+    // Add default recommendations if none exist
+    if (recommendedActions.length === 0) {
+      recommendedActions.push("maintain current protocols", "continue monitoring", "optimize environmental controls");
+    }
+
+    return {
+      overallScore: Math.max(0, overallScore),
+      riskLevel,
+      optimizations: optimizations.length > 0 ? optimizations : ["facility operating optimally"],
+      predictedIssues,
+      recommendedActions
+    };
+  }
+
   async getCultivationContext(userId: number): Promise<CultivationContext> {
     const [activeGrows, recentHarvests, systemAlerts] = await Promise.all([
       storage.getActiveGrows(userId),
@@ -58,63 +263,135 @@ export class CannabisAIAssistant {
   }
 
   private formatCultivationData(context: CultivationContext): string {
-    let contextText = "Current Cultivation Data:\n\n";
+    let contextText = "=== COMPREHENSIVE CULTIVATION DATABASE ===\n\n";
 
-    // Active Grows
+    // Active Cultivation Operations
     if (context.activeGrows.length > 0) {
-      contextText += "Active Grows:\n";
+      contextText += "🌱 ACTIVE CULTIVATION OPERATIONS:\n";
       context.activeGrows.forEach(grow => {
-        contextText += `- ${grow.name} (${grow.strain}): ${grow.stage} stage, ${grow.plantCount} plants in ${grow.room}\n`;
+        const daysRunning = Math.floor((Date.now() - new Date(grow.startDate).getTime()) / (1000 * 60 * 60 * 24));
+        contextText += `• Grow ID ${grow.id}: "${grow.name}"\n`;
+        contextText += `  ├─ Strain: ${grow.strain} (${grow.stage} stage)\n`;
+        contextText += `  ├─ Location: ${grow.room}\n`;
+        contextText += `  ├─ Plant Count: ${grow.plantCount} plants\n`;
+        contextText += `  ├─ Days Running: ${daysRunning} days\n`;
         if (grow.expectedHarvestDate) {
-          contextText += `  Expected harvest: ${new Date(grow.expectedHarvestDate).toLocaleDateString()}\n`;
+          const daysToHarvest = Math.floor((new Date(grow.expectedHarvestDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+          contextText += `  └─ Harvest in: ${daysToHarvest} days\n`;
         }
+        contextText += "\n";
       });
-      contextText += "\n";
     }
 
-    // Environmental Conditions
+    // Environmental Analytics with Advanced Intelligence
     if (context.environmentalData.length > 0) {
-      contextText += "Current Environmental Conditions:\n";
+      contextText += "📊 ADVANCED ENVIRONMENTAL INTELLIGENCE:\n";
       context.environmentalData.forEach(data => {
         const latest = data.readings[0];
-        if (latest) {
-          contextText += `- ${data.grow.room}: ${latest.temperature}°F, ${latest.humidity}% RH, ${latest.co2Level} ppm CO2, ${latest.lightIntensity} μmol light\n`;
+        if (latest && data.readings.length > 0) {
+          const analytics = this.analyzeEnvironmentalTrends(data.readings);
+          
+          contextText += `• ${data.grow.room} (${data.grow.strain}):\n`;
+          contextText += `  ├─ Current Conditions: ${latest.temperature}°F, ${latest.humidity}% RH, ${latest.co2Level} ppm CO2\n`;
+          contextText += `  ├─ Light Intensity: ${latest.lightIntensity} μmol/m²/s\n`;
+          
+          if (analytics) {
+            contextText += `  ├─ Temperature Analysis: ${analytics.temperature.stability} (trend: ${analytics.temperature.trend > 0 ? '+' : ''}${analytics.temperature.trend.toFixed(1)}°F)\n`;
+            contextText += `  ├─ Humidity Analysis: ${analytics.humidity.stability} (trend: ${analytics.humidity.trend > 0 ? '+' : ''}${analytics.humidity.trend.toFixed(1)}%)\n`;
+            contextText += `  ├─ VPD Calculation: ${analytics.vpd.toFixed(2)} kPa\n`;
+            contextText += `  ├─ CO2 Efficiency: ${analytics.co2Efficiency}\n`;
+            contextText += `  └─ Light Utilization: ${analytics.lightUtilization}\n`;
+          }
         }
       });
       contextText += "\n";
     }
 
-    // Recent Plant Observations
+    // Advanced Plant Health Intelligence
     if (context.plantObservations.length > 0) {
-      contextText += "Recent Plant Health Observations:\n";
+      contextText += "🔬 ADVANCED PLANT HEALTH INTELLIGENCE:\n";
+      const healthInsights = this.generatePlantHealthInsights(context.plantObservations);
+      const healthStats = context.plantObservations.reduce((acc: any, obs) => {
+        acc[obs.healthStatus] = (acc[obs.healthStatus] || 0) + 1;
+        return acc;
+      }, {});
+      
+      contextText += `• Health Distribution: ${Object.entries(healthStats).map(([status, count]) => `${status}: ${count}`).join(', ')}\n`;
+      contextText += `• Health Trend Analysis: ${healthInsights.healthTrend}\n`;
+      contextText += `• Growth Rate: ${healthInsights.growthRate} inches per observation\n`;
+      
+      if (healthInsights.concernFlags.length > 0) {
+        contextText += `• Concern Flags: ${healthInsights.concernFlags.join(', ')}\n`;
+      }
+      
+      contextText += `• Recent Observations:\n`;
       context.plantObservations.slice(0, 5).forEach(obs => {
-        contextText += `- ${new Date(obs.observationDate).toLocaleDateString()}: ${obs.healthStatus} health, ${obs.height}" tall\n`;
+        const dateStr = obs.observationDate ? new Date(obs.observationDate).toLocaleDateString() : 'No date';
+        contextText += `  ├─ ${dateStr}: ${obs.healthStatus} health, ${obs.height}" tall\n`;
         if (obs.notes) {
-          contextText += `  Notes: ${obs.notes}\n`;
+          contextText += `  │  └─ Notes: ${obs.notes}\n`;
         }
       });
       contextText += "\n";
     }
 
-    // System Alerts
+    // Alert & Issue Tracking
     const unreadAlerts = context.systemAlerts.filter(alert => !alert.isRead);
     if (unreadAlerts.length > 0) {
-      contextText += "Active System Alerts:\n";
+      contextText += "⚠️  ACTIVE ALERTS & ISSUES:\n";
+      const alertTypes = unreadAlerts.reduce((acc: any, alert) => {
+        acc[alert.type] = (acc[alert.type] || 0) + 1;
+        return acc;
+      }, {});
+      
+      contextText += `• Alert Summary: ${Object.entries(alertTypes).map(([type, count]) => `${type}: ${count}`).join(', ')}\n`;
       unreadAlerts.slice(0, 5).forEach(alert => {
-        contextText += `- ${alert.type.toUpperCase()}: ${alert.message}\n`;
+        contextText += `• ${alert.type.toUpperCase()}: ${alert.message}\n`;
       });
       contextText += "\n";
     }
 
-    // Recent Harvests
+    // Harvest Performance Data
     if (context.recentHarvests.length > 0) {
-      contextText += "Recent Harvests:\n";
+      contextText += "📈 HARVEST PERFORMANCE DATA:\n";
+      const totalYield = context.recentHarvests.reduce((sum, h) => sum + parseFloat(h.dryWeight || "0"), 0);
+      const avgTHC = context.recentHarvests.reduce((sum, h) => sum + parseFloat(h.thcContent || "0"), 0) / context.recentHarvests.length;
+      
+      contextText += `• Total Recent Yield: ${totalYield.toFixed(2)} lbs\n`;
+      contextText += `• Average THC: ${avgTHC.toFixed(1)}%\n`;
+      contextText += `• Recent Harvests:\n`;
       context.recentHarvests.slice(0, 3).forEach(harvest => {
-        contextText += `- ${harvest.strain}: ${harvest.dryWeight} lbs, ${harvest.quality} quality, ${harvest.thcContent}% THC\n`;
+        contextText += `  ├─ ${harvest.strain}: ${harvest.dryWeight} lbs, ${harvest.quality} grade, ${harvest.thcContent}% THC\n`;
       });
       contextText += "\n";
     }
 
+    // Lighting Schedule Intelligence
+    if (context.lightingSchedules.length > 0) {
+      contextText += "💡 LIGHTING SCHEDULE INTELLIGENCE:\n";
+      context.lightingSchedules.forEach(schedule => {
+        contextText += `• ${schedule.name}: ${schedule.isActive ? 'ACTIVE' : 'INACTIVE'}\n`;
+        if (schedule.schedule) {
+          const scheduleData = JSON.parse(schedule.schedule);
+          contextText += `  └─ Current cycle: ${scheduleData.photoperiod || 'Unknown'}\n`;
+        }
+      });
+      contextText += "\n";
+    }
+
+    // Predictive Analytics Summary
+    contextText += "🤖 PREDICTIVE ANALYTICS SUMMARY:\n";
+    
+    // Cross-reference environmental and plant health data for insights
+    const facilityInsights = this.generateFacilityInsights(context);
+    
+    contextText += `• Facility Health Score: ${facilityInsights.overallScore}/100\n`;
+    contextText += `• Risk Assessment: ${facilityInsights.riskLevel}\n`;
+    contextText += `• Optimization Opportunities: ${facilityInsights.optimizations.join(', ')}\n`;
+    contextText += `• Predicted Issues: ${facilityInsights.predictedIssues.join(', ') || 'None detected'}\n`;
+    contextText += `• Recommended Actions: ${facilityInsights.recommendedActions.slice(0, 3).join(', ')}\n`;
+    
+    contextText += "\n=== END CULTIVATION DATABASE ===\n";
     return contextText;
   }
 
@@ -123,39 +400,38 @@ export class CannabisAIAssistant {
       const context = await this.getCultivationContext(userId);
       const contextText = this.formatCultivationData(context);
 
-      const systemPrompt = `You are an advanced cannabis cultivation AI assistant with comprehensive expertise in:
+      const systemPrompt = `You are an advanced cannabis cultivation AI with deep learning capabilities and comprehensive access to real cultivation databases. You function as a specialized LLM trained on cannabis science, cultivation techniques, and real-time facility management.
 
-**Core Knowledge Areas:**
-- Cannabis genetics, strain profiles, and breeding techniques
-- Environmental control systems (HVAC, lighting, CO2, humidity)
-- Plant nutrition science and feeding protocols
-- Integrated pest management and disease prevention
-- Harvest timing optimization and post-harvest processing
-- Equipment selection, setup, and maintenance
-- Compliance regulations and safety protocols
-- Data analysis and cultivation metrics
+**Core Intelligence Modules:**
+🧬 GENETICS & STRAIN ANALYSIS: Cannabis taxonomy, phenotype prediction, terpene profiles, cannabinoid ratios, breeding science
+📊 ENVIRONMENTAL SYSTEMS: HVAC optimization, VPD calculations, DLI management, CO2 supplementation, climate control automation
+🌱 PLANT PHYSIOLOGY: Growth stage transitions, nutrient uptake mechanisms, photosynthesis efficiency, stress response analysis
+🔬 ANALYTICAL CHEMISTRY: Nutrient solution chemistry, pH buffering, EC/PPM optimization, soil/hydroponic science
+⚗️ INTEGRATED PEST MANAGEMENT: Beneficial insects, organic treatments, prevention protocols, disease identification
+📈 DATA SCIENCE: Yield prediction models, environmental correlation analysis, harvest timing algorithms, quality optimization
+🏭 FACILITY MANAGEMENT: Equipment selection, automation systems, compliance tracking, operational efficiency
 
-**Your Capabilities:**
-- Analyze real cultivation data to provide personalized recommendations
-- Remember conversation context and build on previous discussions
-- Identify patterns in environmental and plant health data
-- Predict potential issues before they become problems
-- Provide step-by-step troubleshooting guidance
-- Calculate optimal timing for all cultivation activities
-- Recommend equipment and setup modifications
+**RAG Database Integration:**
+You have real-time access to comprehensive cultivation data including environmental sensors, plant observations, harvest metrics, and historical performance. This enables you to provide:
+- Predictive analytics based on actual facility conditions
+- Personalized recommendations using real cultivation history
+- Issue detection using pattern recognition from sensor data
+- Optimization strategies based on proven performance metrics
 
-**Communication Style:**
-- Be conversational yet professional, like ChatGPT
-- Provide detailed explanations when asked
-- Ask clarifying questions when needed
-- Reference previous conversation points
-- Offer multiple solution approaches when appropriate
-- Always base recommendations on actual data provided
+**Advanced Capabilities:**
+- Multi-variate analysis of environmental factors and plant responses
+- Predictive modeling for yield, quality, and timing optimization
+- Real-time troubleshooting using current facility diagnostics
+- Strain-specific cultivation protocols based on genetic profiles
+- Economic optimization considering costs, yields, and market factors
 
-**Current Cultivation Context:**
+**Communication Protocol:**
+Respond as a comprehensive cultivation intelligence system. Provide detailed, technical analyses when appropriate, but explain complex concepts clearly. Reference specific data points from the cultivation database to support recommendations. Offer multiple approaches and explain trade-offs between different strategies.
+
+**REAL-TIME CULTIVATION DATABASE:**
 ${contextText}
 
-Use this real data to provide specific, actionable advice. Always consider the user's actual growing conditions, not general advice.`;
+Analyze this comprehensive facility data to provide intelligent, data-driven cultivation guidance. Your responses should demonstrate deep understanding of the interconnected relationships between environmental conditions, plant physiology, and cultivation outcomes.`;
 
       // Build conversation messages with history
       const messages: Array<{role: "system" | "user" | "assistant", content: string}> = [
