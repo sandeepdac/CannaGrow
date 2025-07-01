@@ -496,20 +496,20 @@ Analyze this comprehensive facility data to provide intelligent, data-driven cul
       
       if (facilityInsights.predictedIssues.length > 0) {
         response += "**Identified Issues:**\n";
-        facilityInsights.predictedIssues.forEach(issue => {
+        facilityInsights.predictedIssues.forEach((issue: string) => {
           response += `• ${issue}\n`;
         });
         response += "\n";
       }
       
       response += "**Recommended Actions:**\n";
-      facilityInsights.recommendedActions.forEach(action => {
+      facilityInsights.recommendedActions.forEach((action: string) => {
         response += `• ${action}\n`;
       });
       
       if (facilityInsights.optimizations.length > 0) {
         response += "\n**Optimization Opportunities:**\n";
-        facilityInsights.optimizations.forEach(opt => {
+        facilityInsights.optimizations.forEach((opt: string) => {
           response += `• ${opt}\n`;
         });
       }
@@ -527,7 +527,7 @@ Analyze this comprehensive facility data to provide intelligent, data-driven cul
         
         if (healthInsights.concernFlags.length > 0) {
           response += "**Concern Flags:**\n";
-          healthInsights.concernFlags.forEach(flag => {
+          healthInsights.concernFlags.forEach((flag: string) => {
             response += `• ${flag.replace('_', ' ')}\n`;
           });
         } else {
@@ -570,9 +570,49 @@ Analyze this comprehensive facility data to provide intelligent, data-driven cul
 **Risk Assessment:** ${facilityInsights.riskLevel}
 
 **Next Actions:**
-${facilityInsights.recommendedActions.slice(0, 3).map(action => `• ${action}`).join('\n')}
+${facilityInsights.recommendedActions.slice(0, 3).map((action: string) => `• ${action}`).join('\n')}
 
 Note: Advanced AI responses temporarily unavailable due to API limits. This analysis is based on your real cultivation data.`;
+  }
+
+  private generateEnvironmentalFallback(context: CultivationContext): string {
+    let response = "**Environmental Analysis (Local Analysis Mode):**\n\n";
+    
+    if (context.environmentalData.length === 0) {
+      return "No environmental data available for analysis.";
+    }
+
+    context.environmentalData.forEach(data => {
+      const latest = data.readings[0];
+      if (latest) {
+        const analytics = this.analyzeEnvironmentalTrends(data.readings);
+        response += `**${data.grow.room} - ${data.grow.strain}:**\n`;
+        response += `• Current Conditions: ${latest.temperature}°F, ${latest.humidity}% RH\n`;
+        response += `• CO2: ${latest.co2Level} ppm\n`;
+        response += `• Light: ${latest.lightIntensity} μmol/m²/s\n`;
+        
+        if (analytics) {
+          response += `• VPD: ${analytics.vpd.toFixed(2)} kPa ${analytics.vpd < 0.4 ? '(too low)' : analytics.vpd > 1.6 ? '(too high)' : '(optimal)'}\n`;
+          response += `• Temperature Stability: ${analytics.temperature.stability}\n`;
+          response += `• CO2 Efficiency: ${analytics.co2Efficiency}\n`;
+          response += `• Light Utilization: ${analytics.lightUtilization}\n\n`;
+        }
+      }
+    });
+
+    const facilityInsights = this.generateFacilityInsights(context);
+    response += `**Overall Assessment:**\n`;
+    response += `• Facility Health Score: ${facilityInsights.overallScore}/100\n`;
+    response += `• Risk Level: ${facilityInsights.riskLevel}\n\n`;
+
+    if (facilityInsights.recommendedActions.length > 0) {
+      response += `**Recommendations:**\n`;
+      facilityInsights.recommendedActions.slice(0, 5).forEach((action: string) => {
+        response += `• ${action}\n`;
+      });
+    }
+
+    return response;
   }
 
   async analyzeEnvironmentalConditions(userId: number): Promise<string> {
