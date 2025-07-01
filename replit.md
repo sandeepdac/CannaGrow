@@ -115,6 +115,7 @@ RESTful API endpoints organized by resource:
 - June 27, 2025: Added AI assistant with RAG capabilities using OpenAI GPT-4o for cultivation insights
 - June 27, 2025: Seeded database with realistic cultivation data across all modules (9 grows, 93+ readings, 8 harvests)
 - June 27, 2025: Implemented advanced AI features - dynamic grow plans, predictive issue detection, and strain-specific optimization
+- July 1, 2025: Enhanced RAG model with LLM-like intelligence - advanced environmental analytics, predictive facility insights, and intelligent fallback system for API quota management
 
 ## User Preferences
 
