@@ -372,8 +372,14 @@ export class CannabisAIAssistant {
       context.lightingSchedules.forEach(schedule => {
         contextText += `• ${schedule.name}: ${schedule.isActive ? 'ACTIVE' : 'INACTIVE'}\n`;
         if (schedule.schedule) {
-          const scheduleData = JSON.parse(schedule.schedule);
-          contextText += `  └─ Current cycle: ${scheduleData.photoperiod || 'Unknown'}\n`;
+          try {
+            const scheduleData = typeof schedule.schedule === 'string' 
+              ? JSON.parse(schedule.schedule) 
+              : schedule.schedule;
+            contextText += `  └─ Current cycle: ${scheduleData.photoperiod || 'Unknown'}\n`;
+          } catch (e) {
+            contextText += `  └─ Schedule data available\n`;
+          }
         }
       });
       contextText += "\n";
@@ -451,20 +457,122 @@ Analyze this comprehensive facility data to provide intelligent, data-driven cul
       // Add current question
       messages.push({ role: "user" as const, content: userQuestion });
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-        messages,
-        max_tokens: 1500,
-        temperature: 0.7,
-        presence_penalty: 0.1,
-        frequency_penalty: 0.1
-      });
+      try {
+        const response = await openai.chat.completions.create({
+          model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+          messages,
+          max_tokens: 1500,
+          temperature: 0.7,
+          presence_penalty: 0.1,
+          frequency_penalty: 0.1
+        });
 
-      return response.choices[0].message.content || "I apologize, but I couldn't generate a response at this time.";
+        return response.choices[0].message.content || "I apologize, but I couldn't generate a response at this time.";
+      } catch (apiError: any) {
+        // Handle quota exceeded with intelligent fallback
+        if (apiError.status === 429 || apiError.code === 'insufficient_quota') {
+          return this.generateIntelligentFallbackResponse(userQuestion, context);
+        }
+        throw apiError;
+      }
     } catch (error) {
       console.error("AI Assistant error:", error);
       throw new Error("Failed to get AI response. Please try again.");
     }
+  }
+
+  private generateIntelligentFallbackResponse(userQuestion: string, context: CultivationContext): string {
+    const question = userQuestion.toLowerCase();
+    
+    // Analyze facility insights
+    const facilityInsights = this.generateFacilityInsights(context);
+    
+    // Generate intelligent responses based on question type and actual data
+    if (question.includes('issue') || question.includes('problem') || question.includes('wrong')) {
+      let response = "Based on my analysis of your cultivation data:\n\n";
+      
+      response += `**Facility Health Score: ${facilityInsights.overallScore}/100**\n`;
+      response += `**Risk Level: ${facilityInsights.riskLevel.toUpperCase()}**\n\n`;
+      
+      if (facilityInsights.predictedIssues.length > 0) {
+        response += "**Identified Issues:**\n";
+        facilityInsights.predictedIssues.forEach(issue => {
+          response += `• ${issue}\n`;
+        });
+        response += "\n";
+      }
+      
+      response += "**Recommended Actions:**\n";
+      facilityInsights.recommendedActions.forEach(action => {
+        response += `• ${action}\n`;
+      });
+      
+      if (facilityInsights.optimizations.length > 0) {
+        response += "\n**Optimization Opportunities:**\n";
+        facilityInsights.optimizations.forEach(opt => {
+          response += `• ${opt}\n`;
+        });
+      }
+      
+      return response;
+    }
+    
+    if (question.includes('health') || question.includes('plant')) {
+      if (context.plantObservations.length > 0) {
+        const healthInsights = this.generatePlantHealthInsights(context.plantObservations);
+        let response = "**Plant Health Analysis:**\n\n";
+        
+        response += `Health Trend: ${healthInsights.healthTrend}\n`;
+        response += `Growth Rate: ${healthInsights.growthRate} inches per observation\n\n`;
+        
+        if (healthInsights.concernFlags.length > 0) {
+          response += "**Concern Flags:**\n";
+          healthInsights.concernFlags.forEach(flag => {
+            response += `• ${flag.replace('_', ' ')}\n`;
+          });
+        } else {
+          response += "No immediate health concerns detected.\n";
+        }
+        
+        return response;
+      }
+    }
+    
+    if (question.includes('environment') || question.includes('temp') || question.includes('humidity')) {
+      let response = "**Environmental Analysis:**\n\n";
+      
+      context.environmentalData.forEach(data => {
+        const latest = data.readings[0];
+        if (latest) {
+          const analytics = this.analyzeEnvironmentalTrends(data.readings);
+          response += `**${data.grow.room} (${data.grow.strain}):**\n`;
+          response += `Current: ${latest.temperature}°F, ${latest.humidity}% RH\n`;
+          
+          if (analytics) {
+            response += `VPD: ${analytics.vpd.toFixed(2)} kPa\n`;
+            response += `Temperature stability: ${analytics.temperature.stability}\n`;
+            response += `CO2 efficiency: ${analytics.co2Efficiency}\n\n`;
+          }
+        }
+      });
+      
+      return response;
+    }
+    
+    // Default comprehensive overview
+    return `**Cultivation Overview:**
+
+**Active Grows:** ${context.activeGrows.length}
+**Recent Harvests:** ${context.recentHarvests.length}
+**System Alerts:** ${context.systemAlerts.length}
+
+**Facility Health Score:** ${facilityInsights.overallScore}/100
+**Risk Assessment:** ${facilityInsights.riskLevel}
+
+**Next Actions:**
+${facilityInsights.recommendedActions.slice(0, 3).map(action => `• ${action}`).join('\n')}
+
+Note: Advanced AI responses temporarily unavailable due to API limits. This analysis is based on your real cultivation data.`;
   }
 
   async analyzeEnvironmentalConditions(userId: number): Promise<string> {
@@ -489,20 +597,28 @@ Please analyze:
 
 Focus on temperature, humidity, CO2, and lighting conditions.`;
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { 
-            role: "system", 
-            content: "You are an expert cannabis cultivation environmental specialist. Analyze the provided data and give specific, actionable recommendations for optimal growing conditions."
-          },
-          { role: "user", content: prompt }
-        ],
-        max_tokens: 800,
-        temperature: 0.5
-      });
+      try {
+        const response = await openai.chat.completions.create({
+          model: "gpt-4o",
+          messages: [
+            { 
+              role: "system", 
+              content: "You are an expert cannabis cultivation environmental specialist. Analyze the provided data and give specific, actionable recommendations for optimal growing conditions."
+            },
+            { role: "user", content: prompt }
+          ],
+          max_tokens: 800,
+          temperature: 0.5
+        });
 
-      return response.choices[0].message.content || "Unable to analyze environmental conditions at this time.";
+        return response.choices[0].message.content || "Unable to analyze environmental conditions at this time.";
+      } catch (apiError: any) {
+        // Handle quota exceeded with intelligent fallback
+        if (apiError.status === 429 || apiError.code === 'insufficient_quota') {
+          return this.generateEnvironmentalFallback(context);
+        }
+        throw apiError;
+      }
     } catch (error) {
       console.error("Environmental analysis error:", error);
       throw new Error("Failed to analyze environmental conditions.");
