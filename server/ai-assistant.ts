@@ -983,10 +983,10 @@ Provide specific, actionable recommendations with numeric targets and timing bas
           role: "system",
           content: "You are a cannabis genetics expert and cultivation specialist with comprehensive knowledge of strain-specific requirements, cannabinoid profiles, and optimization techniques."
         },
-          {
-            role: "user",
-            content: prompt
-          }
+        {
+          role: "user",
+          content: prompt
+        }
       ];
 
       const response = await deepseek.createCompletion(messages, 2000, 0.3);

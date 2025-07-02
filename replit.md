@@ -4,7 +4,7 @@
 
 This is a full-stack cannabis cultivation management system built with React, Express, and PostgreSQL. The application helps growers track environmental conditions, manage grow cycles, record harvests, and monitor plant health across multiple cultivation rooms. It features a modern dashboard with real-time environmental metrics, data visualization, comprehensive cultivation logging, and advanced AI-powered cultivation assistance with RAG capabilities.
 
-The platform now includes sophisticated AI features powered by OpenAI's GPT-4o that provide:
+The platform now includes sophisticated AI features powered by DeepSeek AI that provide:
 - Dynamic grow plans personalized to specific strains and growing conditions
 - Predictive issue detection to prevent problems before they occur
 - Strain-specific optimization recommendations based on genetics and user data
@@ -116,6 +116,7 @@ RESTful API endpoints organized by resource:
 - June 27, 2025: Seeded database with realistic cultivation data across all modules (9 grows, 93+ readings, 8 harvests)
 - June 27, 2025: Implemented advanced AI features - dynamic grow plans, predictive issue detection, and strain-specific optimization
 - July 1, 2025: Enhanced RAG model with LLM-like intelligence - advanced environmental analytics, predictive facility insights, and intelligent fallback system for API quota management
+- July 2, 2025: Integrated DeepSeek AI to replace OpenAI for the RAG model - provides more cost-effective and reliable AI responses with higher rate limits and better cultivation-specific performance
 
 ## User Preferences
 
