@@ -1,10 +1,13 @@
 import { 
   users, grows, environmentalReadings, harvests, lightingSchedules, plantObservations, systemAlerts,
+  complianceEvents, coaTests, cultivationMetrics, cultivationCosts, batchFinancials,
   type User, type InsertUser, type Grow, type InsertGrow, 
   type EnvironmentalReading, type InsertEnvironmentalReading,
   type Harvest, type InsertHarvest, type LightingSchedule, type InsertLightingSchedule,
   type PlantObservation, type InsertPlantObservation,
-  type SystemAlert, type InsertSystemAlert
+  type SystemAlert, type InsertSystemAlert, type ComplianceEvent, type InsertComplianceEvent,
+  type CoaTest, type InsertCoaTest, type CultivationMetric, type InsertCultivationMetric,
+  type CultivationCost, type InsertCultivationCost, type BatchFinancial, type InsertBatchFinancial
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
@@ -48,6 +51,33 @@ export interface IStorage {
   createSystemAlert(alert: InsertSystemAlert): Promise<SystemAlert>;
   markAlertAsRead(id: number): Promise<SystemAlert>;
   markAllAlertsAsRead(userId: number): Promise<void>;
+
+  // Compliance Events
+  getComplianceEvents(userId: number, limit?: number): Promise<ComplianceEvent[]>;
+  createComplianceEvent(event: InsertComplianceEvent): Promise<ComplianceEvent>;
+  updateComplianceEvent(id: number, event: Partial<InsertComplianceEvent>): Promise<ComplianceEvent>;
+
+  // COA Tests
+  getCoaTests(userId: number, limit?: number): Promise<CoaTest[]>;
+  getCoaTestsByHarvest(harvestId: number): Promise<CoaTest[]>;
+  createCoaTest(test: InsertCoaTest): Promise<CoaTest>;
+  updateCoaTest(id: number, test: Partial<InsertCoaTest>): Promise<CoaTest>;
+
+  // Cultivation Metrics
+  getCultivationMetrics(userId: number, metricType?: string, limit?: number): Promise<CultivationMetric[]>;
+  getCultivationMetricsByGrow(growId: number, metricType?: string): Promise<CultivationMetric[]>;
+  createCultivationMetric(metric: InsertCultivationMetric): Promise<CultivationMetric>;
+
+  // Cultivation Costs
+  getCultivationCosts(userId: number, category?: string, limit?: number): Promise<CultivationCost[]>;
+  getCultivationCostsByGrow(growId: number, category?: string): Promise<CultivationCost[]>;
+  createCultivationCost(cost: InsertCultivationCost): Promise<CultivationCost>;
+
+  // Batch Financials
+  getBatchFinancials(userId: number, limit?: number): Promise<BatchFinancial[]>;
+  getBatchFinancialsByHarvest(harvestId: number): Promise<BatchFinancial | undefined>;
+  createBatchFinancial(financial: InsertBatchFinancial): Promise<BatchFinancial>;
+  updateBatchFinancial(id: number, financial: Partial<InsertBatchFinancial>): Promise<BatchFinancial>;
 }
 
 export class DatabaseStorage implements IStorage {

@@ -214,6 +214,61 @@ export const systemAlertsRelations = relations(systemAlerts, ({ one }) => ({
   }),
 }));
 
+export const complianceEventsRelations = relations(complianceEvents, ({ one }) => ({
+  user: one(users, {
+    fields: [complianceEvents.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [complianceEvents.growId],
+    references: [grows.id],
+  }),
+}));
+
+export const coaTestsRelations = relations(coaTests, ({ one }) => ({
+  user: one(users, {
+    fields: [coaTests.userId],
+    references: [users.id],
+  }),
+  harvest: one(harvests, {
+    fields: [coaTests.harvestId],
+    references: [harvests.id],
+  }),
+}));
+
+export const cultivationMetricsRelations = relations(cultivationMetrics, ({ one }) => ({
+  user: one(users, {
+    fields: [cultivationMetrics.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [cultivationMetrics.growId],
+    references: [grows.id],
+  }),
+}));
+
+export const cultivationCostsRelations = relations(cultivationCosts, ({ one }) => ({
+  user: one(users, {
+    fields: [cultivationCosts.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [cultivationCosts.growId],
+    references: [grows.id],
+  }),
+}));
+
+export const batchFinancialsRelations = relations(batchFinancials, ({ one }) => ({
+  user: one(users, {
+    fields: [batchFinancials.userId],
+    references: [users.id],
+  }),
+  harvest: one(harvests, {
+    fields: [batchFinancials.harvestId],
+    references: [harvests.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -250,6 +305,31 @@ export const insertSystemAlertSchema = createInsertSchema(systemAlerts).omit({
   createdAt: true,
 });
 
+export const insertComplianceEventSchema = createInsertSchema(complianceEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCoaTestSchema = createInsertSchema(coaTests).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCultivationMetricSchema = createInsertSchema(cultivationMetrics).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCultivationCostSchema = createInsertSchema(cultivationCosts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertBatchFinancialSchema = createInsertSchema(batchFinancials).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -271,3 +351,18 @@ export type InsertPlantObservation = z.infer<typeof insertPlantObservationSchema
 
 export type SystemAlert = typeof systemAlerts.$inferSelect;
 export type InsertSystemAlert = z.infer<typeof insertSystemAlertSchema>;
+
+export type ComplianceEvent = typeof complianceEvents.$inferSelect;
+export type InsertComplianceEvent = z.infer<typeof insertComplianceEventSchema>;
+
+export type CoaTest = typeof coaTests.$inferSelect;
+export type InsertCoaTest = z.infer<typeof insertCoaTestSchema>;
+
+export type CultivationMetric = typeof cultivationMetrics.$inferSelect;
+export type InsertCultivationMetric = z.infer<typeof insertCultivationMetricSchema>;
+
+export type CultivationCost = typeof cultivationCosts.$inferSelect;
+export type InsertCultivationCost = z.infer<typeof insertCultivationCostSchema>;
+
+export type BatchFinancial = typeof batchFinancials.$inferSelect;
+export type InsertBatchFinancial = z.infer<typeof insertBatchFinancialSchema>;
