@@ -2,6 +2,7 @@ import {
   users, grows, environmentalReadings, harvests, lightingSchedules, plantObservations, systemAlerts,
   complianceEvents, coaTests, cultivationMetrics, cultivationCosts, batchFinancials,
   complianceIntegrations, trackAndTrace, auditLogs, discrepancyReports, complianceSyncHistory,
+  parReadings, dliCalculations, photosynthesisMetrics,
   type User, type InsertUser, type Grow, type InsertGrow, 
   type EnvironmentalReading, type InsertEnvironmentalReading,
   type Harvest, type InsertHarvest, type LightingSchedule, type InsertLightingSchedule,
@@ -11,10 +12,12 @@ import {
   type CultivationCost, type InsertCultivationCost, type BatchFinancial, type InsertBatchFinancial,
   type ComplianceIntegration, type InsertComplianceIntegration, type TrackAndTrace, type InsertTrackAndTrace,
   type AuditLog, type InsertAuditLog, type DiscrepancyReport, type InsertDiscrepancyReport,
-  type ComplianceSyncHistory, type InsertComplianceSyncHistory
+  type ComplianceSyncHistory, type InsertComplianceSyncHistory,
+  type ParReading, type InsertParReading, type DliCalculation, type InsertDliCalculation,
+  type PhotosynthesisMetric, type InsertPhotosynthesisMetric
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, gte } from "drizzle-orm";
 
 export interface IStorage {
   // Users
@@ -111,6 +114,14 @@ export interface IStorage {
   getComplianceSyncHistory(userId: number, integrationId?: number, limit?: number): Promise<ComplianceSyncHistory[]>;
   createComplianceSyncHistory(history: InsertComplianceSyncHistory): Promise<ComplianceSyncHistory>;
   updateComplianceSyncHistory(id: number, history: Partial<InsertComplianceSyncHistory>): Promise<ComplianceSyncHistory>;
+
+  // Photosynthesis Monitoring
+  getParReadings(userId: number, roomId?: string, growId?: number, limit?: number): Promise<ParReading[]>;
+  createParReading(userId: number, reading: InsertParReading): Promise<ParReading>;
+  getDliCalculations(userId: number, roomId?: string, growId?: number, days?: number): Promise<DliCalculation[]>;
+  createDliCalculation(userId: number, calculation: InsertDliCalculation): Promise<DliCalculation>;
+  getPhotosynthesisMetrics(userId: number, growId?: number, hours?: number): Promise<PhotosynthesisMetric[]>;
+  createPhotosynthesisMetric(userId: number, metric: InsertPhotosynthesisMetric): Promise<PhotosynthesisMetric>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -706,6 +717,91 @@ export class DatabaseStorage implements IStorage {
       .where(eq(complianceSyncHistory.id, id))
       .returning();
     return updatedHistory;
+  }
+
+  // Photosynthesis Monitoring Methods
+
+  async getParReadings(userId: number, roomId?: string, growId?: number, limit = 100): Promise<ParReading[]> {
+    let query = db
+      .select()
+      .from(parReadings)
+      .where(eq(parReadings.userId, userId));
+
+    if (roomId) {
+      query = query.where(eq(parReadings.roomId, roomId));
+    }
+    if (growId) {
+      query = query.where(eq(parReadings.growId, growId));
+    }
+
+    return await query
+      .orderBy(desc(parReadings.timestamp))
+      .limit(limit);
+  }
+
+  async createParReading(userId: number, reading: InsertParReading): Promise<ParReading> {
+    const [newReading] = await db
+      .insert(parReadings)
+      .values(reading)
+      .returning();
+    return newReading;
+  }
+
+  async getDliCalculations(userId: number, roomId?: string, growId?: number, days = 7): Promise<DliCalculation[]> {
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - days);
+
+    let query = db
+      .select()
+      .from(dliCalculations)
+      .where(and(
+        eq(dliCalculations.userId, userId),
+        gte(dliCalculations.date, cutoffDate)
+      ));
+
+    if (roomId) {
+      query = query.where(eq(dliCalculations.roomId, roomId));
+    }
+    if (growId) {
+      query = query.where(eq(dliCalculations.growId, growId));
+    }
+
+    return await query.orderBy(desc(dliCalculations.date));
+  }
+
+  async createDliCalculation(userId: number, calculation: InsertDliCalculation): Promise<DliCalculation> {
+    const [newCalculation] = await db
+      .insert(dliCalculations)
+      .values(calculation)
+      .returning();
+    return newCalculation;
+  }
+
+  async getPhotosynthesisMetrics(userId: number, growId?: number, hours = 24): Promise<PhotosynthesisMetric[]> {
+    const cutoffTime = new Date();
+    cutoffTime.setHours(cutoffTime.getHours() - hours);
+
+    let query = db
+      .select()
+      .from(photosynthesisMetrics)
+      .where(and(
+        eq(photosynthesisMetrics.userId, userId),
+        gte(photosynthesisMetrics.timestamp, cutoffTime)
+      ));
+
+    if (growId) {
+      query = query.where(eq(photosynthesisMetrics.growId, growId));
+    }
+
+    return await query.orderBy(desc(photosynthesisMetrics.timestamp));
+  }
+
+  async createPhotosynthesisMetric(userId: number, metric: InsertPhotosynthesisMetric): Promise<PhotosynthesisMetric> {
+    const [newMetric] = await db
+      .insert(photosynthesisMetrics)
+      .values(metric)
+      .returning();
+    return newMetric;
   }
 }
 
