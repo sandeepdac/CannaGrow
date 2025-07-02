@@ -157,6 +157,97 @@ export const batchFinancials = pgTable("batch_financials", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Compliance Integration tables
+export const complianceIntegrations = pgTable("compliance_integrations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  provider: text("provider").notNull(), // 'metrc', 'biotrack', 'canix'
+  facilityLicense: text("facility_license").notNull(),
+  apiKey: text("api_key"), // encrypted
+  apiSecret: text("api_secret"), // encrypted
+  baseUrl: text("base_url"),
+  isActive: boolean("is_active").default(true),
+  lastSyncAt: timestamp("last_sync_at"),
+  syncStatus: text("sync_status").default('pending'), // 'pending', 'syncing', 'success', 'error'
+  syncError: text("sync_error"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const trackAndTrace = pgTable("track_and_trace", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  integrationId: integer("integration_id").notNull().references(() => complianceIntegrations.id),
+  growId: integer("grow_id").references(() => grows.id),
+  harvestId: integer("harvest_id").references(() => harvests.id),
+  externalId: text("external_id"), // ID from external system
+  tagNumber: text("tag_number").notNull(),
+  itemType: text("item_type").notNull(), // 'plant', 'batch', 'package', 'transfer'
+  status: text("status").notNull(), // 'active', 'harvested', 'packaged', 'sold', 'destroyed'
+  location: text("location"),
+  strain: text("strain"),
+  weight: decimal("weight", { precision: 10, scale: 4 }),
+  weightUnit: text("weight_unit").default('grams'),
+  lastLocationUpdate: timestamp("last_location_update"),
+  complianceData: json("compliance_data"), // Raw data from external system
+  syncStatus: text("sync_status").default('pending'),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  entityType: text("entity_type").notNull(), // 'grow', 'harvest', 'compliance_event', 'track_trace'
+  entityId: integer("entity_id").notNull(),
+  action: text("action").notNull(), // 'create', 'update', 'delete', 'sync', 'export'
+  oldValues: json("old_values"),
+  newValues: json("new_values"),
+  changes: json("changes"), // Specific fields that changed
+  source: text("source").default('manual'), // 'manual', 'api', 'sync', 'automated'
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  sessionId: text("session_id"),
+  complianceRelevant: boolean("compliance_relevant").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const discrepancyReports = pgTable("discrepancy_reports", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  integrationId: integer("integration_id").references(() => complianceIntegrations.id),
+  reportType: text("report_type").notNull(), // 'inventory_mismatch', 'missing_tags', 'sync_failure', 'data_inconsistency'
+  severity: text("severity").notNull(), // 'low', 'medium', 'high', 'critical'
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  internalData: json("internal_data"),
+  externalData: json("external_data"),
+  suggestedActions: json("suggested_actions"),
+  status: text("status").default('open'), // 'open', 'investigating', 'resolved', 'false_positive'
+  assignedTo: integer("assigned_to").references(() => users.id),
+  resolution: text("resolution"),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const complianceSyncHistory = pgTable("compliance_sync_history", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  integrationId: integer("integration_id").notNull().references(() => complianceIntegrations.id),
+  syncType: text("sync_type").notNull(), // 'full', 'incremental', 'plant_batch', 'transfers'
+  direction: text("direction").notNull(), // 'push', 'pull', 'bidirectional'
+  recordsProcessed: integer("records_processed").default(0),
+  recordsSuccessful: integer("records_successful").default(0),
+  recordsFailed: integer("records_failed").default(0),
+  startedAt: timestamp("started_at").notNull(),
+  completedAt: timestamp("completed_at"),
+  status: text("status").notNull(), // 'running', 'completed', 'failed', 'cancelled'
+  errorLog: json("error_log"),
+  summary: json("summary"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   grows: many(grows),
@@ -166,6 +257,11 @@ export const usersRelations = relations(users, ({ many }) => ({
   cultivationMetrics: many(cultivationMetrics),
   cultivationCosts: many(cultivationCosts),
   batchFinancials: many(batchFinancials),
+  complianceIntegrations: many(complianceIntegrations),
+  trackAndTrace: many(trackAndTrace),
+  auditLogs: many(auditLogs),
+  discrepancyReports: many(discrepancyReports),
+  complianceSyncHistory: many(complianceSyncHistory),
 }));
 
 export const growsRelations = relations(grows, ({ one, many }) => ({
@@ -269,6 +365,68 @@ export const batchFinancialsRelations = relations(batchFinancials, ({ one }) => 
   }),
 }));
 
+export const complianceIntegrationsRelations = relations(complianceIntegrations, ({ one, many }) => ({
+  user: one(users, {
+    fields: [complianceIntegrations.userId],
+    references: [users.id],
+  }),
+  trackAndTrace: many(trackAndTrace),
+  discrepancyReports: many(discrepancyReports),
+  syncHistory: many(complianceSyncHistory),
+}));
+
+export const trackAndTraceRelations = relations(trackAndTrace, ({ one }) => ({
+  user: one(users, {
+    fields: [trackAndTrace.userId],
+    references: [users.id],
+  }),
+  integration: one(complianceIntegrations, {
+    fields: [trackAndTrace.integrationId],
+    references: [complianceIntegrations.id],
+  }),
+  grow: one(grows, {
+    fields: [trackAndTrace.growId],
+    references: [grows.id],
+  }),
+  harvest: one(harvests, {
+    fields: [trackAndTrace.harvestId],
+    references: [harvests.id],
+  }),
+}));
+
+export const auditLogsRelations = relations(auditLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [auditLogs.userId],
+    references: [users.id],
+  }),
+}));
+
+export const discrepancyReportsRelations = relations(discrepancyReports, ({ one }) => ({
+  user: one(users, {
+    fields: [discrepancyReports.userId],
+    references: [users.id],
+  }),
+  integration: one(complianceIntegrations, {
+    fields: [discrepancyReports.integrationId],
+    references: [complianceIntegrations.id],
+  }),
+  assignedUser: one(users, {
+    fields: [discrepancyReports.assignedTo],
+    references: [users.id],
+  }),
+}));
+
+export const complianceSyncHistoryRelations = relations(complianceSyncHistory, ({ one }) => ({
+  user: one(users, {
+    fields: [complianceSyncHistory.userId],
+    references: [users.id],
+  }),
+  integration: one(complianceIntegrations, {
+    fields: [complianceSyncHistory.integrationId],
+    references: [complianceIntegrations.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -330,6 +488,34 @@ export const insertBatchFinancialSchema = createInsertSchema(batchFinancials).om
   createdAt: true,
 });
 
+export const insertComplianceIntegrationSchema = createInsertSchema(complianceIntegrations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertTrackAndTraceSchema = createInsertSchema(trackAndTrace).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertDiscrepancyReportSchema = createInsertSchema(discrepancyReports).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertComplianceSyncHistorySchema = createInsertSchema(complianceSyncHistory).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -366,3 +552,18 @@ export type InsertCultivationCost = z.infer<typeof insertCultivationCostSchema>;
 
 export type BatchFinancial = typeof batchFinancials.$inferSelect;
 export type InsertBatchFinancial = z.infer<typeof insertBatchFinancialSchema>;
+
+export type ComplianceIntegration = typeof complianceIntegrations.$inferSelect;
+export type InsertComplianceIntegration = z.infer<typeof insertComplianceIntegrationSchema>;
+
+export type TrackAndTrace = typeof trackAndTrace.$inferSelect;
+export type InsertTrackAndTrace = z.infer<typeof insertTrackAndTraceSchema>;
+
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+
+export type DiscrepancyReport = typeof discrepancyReports.$inferSelect;
+export type InsertDiscrepancyReport = z.infer<typeof insertDiscrepancyReportSchema>;
+
+export type ComplianceSyncHistory = typeof complianceSyncHistory.$inferSelect;
+export type InsertComplianceSyncHistory = z.infer<typeof insertComplianceSyncHistorySchema>;
