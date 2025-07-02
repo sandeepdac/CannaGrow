@@ -85,8 +85,8 @@ export default function Sidebar() {
     <nav className="w-64 bg-white shadow-lg border-r border-gray-200 flex flex-col">
       <div className="flex items-center justify-center h-16 px-4 border-b border-gray-200">
         <div className="flex items-center space-x-2">
-          <Sprout className="text-cannabis-500 text-2xl" />
-          <span className="text-xl font-bold text-gray-900">GrowAnalytics</span>
+          <Leaf className="text-green-600 text-2xl" />
+          <span className="text-xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">CannaTwin</span>
         </div>
       </div>
       

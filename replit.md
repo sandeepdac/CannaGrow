@@ -1,8 +1,8 @@
-# Cannabis Cultivation Management System
+# CannaTwin - Cannabis Cultivation Analytics Platform
 
 ## Overview
 
-This is a full-stack cannabis cultivation management system built with React, Express, and PostgreSQL. The application helps growers track environmental conditions, manage grow cycles, record harvests, and monitor plant health across multiple cultivation rooms. It features a modern dashboard with real-time environmental metrics, data visualization, comprehensive cultivation logging, and advanced AI-powered cultivation assistance with RAG capabilities.
+CannaTwin is a sophisticated cannabis cultivation analytics platform that combines cutting-edge technologies to deliver intelligent, actionable insights for modern growers. Built with React, Express, and PostgreSQL. The application helps growers track environmental conditions, manage grow cycles, record harvests, and monitor plant health across multiple cultivation rooms. It features a modern dashboard with real-time environmental metrics, data visualization, comprehensive cultivation logging, and advanced AI-powered cultivation assistance with RAG capabilities.
 
 The platform now includes sophisticated AI features powered by DeepSeek AI that provide:
 - Dynamic grow plans personalized to specific strains and growing conditions
