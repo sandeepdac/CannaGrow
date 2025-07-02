@@ -5,6 +5,8 @@ import { aiAssistant } from "./ai-assistant";
 import { complianceService } from "./compliance-service";
 import accountRoutes, { requireAccountAccess, requirePermission } from "./account-routes";
 import { accountService } from "./account-service";
+import bcrypt from "bcrypt";
+import { z } from "zod";
 import { 
   insertGrowSchema, insertEnvironmentalReadingSchema, insertHarvestSchema,
   insertLightingScheduleSchema, insertPlantObservationSchema, insertSystemAlertSchema,
@@ -16,8 +18,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mount account management routes
   app.use("/api", accountRoutes);
 
-  // Mock user ID for now (in a real app, this would come from authentication)
-  const mockUserId = 3;
+  // Authentication Routes
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { username, password } = z.object({
+        username: z.string(),
+        password: z.string()
+      }).parse(req.body);
+
+      const user = await storage.getUserByUsername(username);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      const isValid = await bcrypt.compare(password, user.password);
+      if (!isValid) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      // Store user in session
+      (req.session as any).userId = user.id;
+      (req.session as any).accountId = user.accountId;
+
+      res.json({ 
+        user: { 
+          id: user.id, 
+          username: user.username, 
+          email: user.email,
+          accountId: user.accountId,
+          role: user.role
+        } 
+      });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/auth/logout", (req, res) => {
+    req.session.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Failed to logout" });
+      }
+      res.json({ message: "Logged out successfully" });
+    });
+  });
+
+  app.get("/api/auth/user", async (req, res) => {
+    try {
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      res.json({ 
+        user: { 
+          id: user.id, 
+          username: user.username, 
+          email: user.email,
+          accountId: user.accountId,
+          role: user.role
+        } 
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Authentication middleware
+  const requireAuth = async (req: any, res: any, next: any) => {
+    try {
+      const userId = req.session?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      req.user = user;
+      req.accountId = user.accountId;
+      next();
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  };
+
+  // Mock user ID for now - we'll replace this with real auth
+  const mockUserId = 4; // The admin user we created
   const mockAccountId = 1;
 
   // Grows

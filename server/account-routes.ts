@@ -42,6 +42,20 @@ router.post("/accounts", async (req, res) => {
   }
 });
 
+// Get account by ID  
+router.get("/accounts/:id(\\d+)", async (req, res) => {
+  try {
+    const accountId = parseInt(req.params.id);
+    const account = await accountService.getAccountById(accountId);
+    if (!account) {
+      return res.status(404).json({ error: "Account not found" });
+    }
+    res.json(account);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Get account by slug
 router.get("/accounts/:slug", async (req, res) => {
   try {
