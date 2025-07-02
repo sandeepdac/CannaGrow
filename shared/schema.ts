@@ -1,4 +1,4 @@
-import { pgTable, text, varchar, serial, integer, decimal, timestamp, boolean, json, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, serial, integer, decimal, timestamp, boolean, json, jsonb, unique } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -26,16 +26,51 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   accountId: integer("account_id").notNull(),
   username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  password: text("password"), // nullable for OAuth users
   email: text("email").notNull(),
   firstName: text("first_name"),
   lastName: text("last_name"),
   role: text("role").default("user"), // super_admin, account_admin, grower, qa, trimmer, viewer
   permissions: json("permissions").$type<string[]>().default([]), // granular permissions array
   isActive: boolean("is_active").default(true),
+  isEmailVerified: boolean("is_email_verified").default(false),
+  emailVerificationToken: text("email_verification_token"),
+  passwordResetToken: text("password_reset_token"),
+  passwordResetExpires: timestamp("password_reset_expires"),
+  // OAuth fields
+  oauthProvider: text("oauth_provider"), // 'google', 'github', 'microsoft', null for regular signup
+  oauthId: text("oauth_id"), // external OAuth user ID
+  profileImageUrl: text("profile_image_url"), // from OAuth or uploaded
   lastLoginAt: timestamp("last_login_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// OAuth accounts for linking multiple providers
+export const oauthAccounts = pgTable("oauth_accounts", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  provider: text("provider").notNull(), // 'google', 'github', 'microsoft'
+  providerAccountId: text("provider_account_id").notNull(), // OAuth provider's user ID
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  expiresAt: timestamp("expires_at"),
+  tokenType: text("token_type"),
+  scope: text("scope"),
+  idToken: text("id_token"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Email verification and password reset tokens
+export const verificationTokens = pgTable("verification_tokens", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  token: text("token").notNull().unique(),
+  type: text("type").notNull(), // 'email_verification', 'password_reset'
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Invitation system for team management
@@ -641,6 +676,18 @@ export const insertComplianceSyncHistorySchema = createInsertSchema(complianceSy
   createdAt: true,
 });
 
+// OAuth and verification schemas
+export const insertOauthAccountSchema = createInsertSchema(oauthAccounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertVerificationTokenSchema = createInsertSchema(verificationTokens).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Multi-tenant Types
 export type Account = typeof accounts.$inferSelect;
 export type InsertAccount = z.infer<typeof insertAccountSchema>;
@@ -656,6 +703,12 @@ export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema
 
 export type ActivityLog = typeof activityLogs.$inferSelect;
 export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
+
+export type OauthAccount = typeof oauthAccounts.$inferSelect;
+export type InsertOauthAccount = z.infer<typeof insertOauthAccountSchema>;
+
+export type VerificationToken = typeof verificationTokens.$inferSelect;
+export type InsertVerificationToken = z.infer<typeof insertVerificationTokenSchema>;
 
 export type Grow = typeof grows.$inferSelect;
 export type InsertGrow = z.infer<typeof insertGrowSchema>;
