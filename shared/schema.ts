@@ -363,6 +363,11 @@ export const accountsRelations = relations(accounts, ({ many }) => ({
   auditLogs: many(auditLogs),
   discrepancyReports: many(discrepancyReports),
   complianceSyncHistory: many(complianceSyncHistory),
+  cureRooms: many(cureRooms),
+  cureBatches: many(cureBatches),
+  cureEnvironmentProfiles: many(cureEnvironmentProfiles),
+  cureEnvironmentReadings: many(cureEnvironmentReadings),
+  cureQualityTests: many(cureQualityTests),
 }));
 
 export const usersRelations = relations(users, ({ one, many }) => ({
@@ -1091,6 +1096,214 @@ export type InsertDliCalculation = z.infer<typeof insertDliCalculationSchema>;
 
 export type PhotosynthesisMetric = typeof photosynthesisMetrics.$inferSelect;
 export type InsertPhotosynthesisMetric = z.infer<typeof insertPhotosynthesisMetricSchema>;
+
+// Cure Room Management
+export const cureRooms = pgTable("cure_rooms", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  accountId: integer("account_id").references(() => accounts.id).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  location: varchar("location", { length: 255 }),
+  capacity: integer("capacity"), // kg capacity
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const cureBatches = pgTable("cure_batches", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  accountId: integer("account_id").references(() => accounts.id).notNull(),
+  cureRoomId: integer("cure_room_id").references(() => cureRooms.id).notNull(),
+  harvestId: integer("harvest_id").references(() => harvests.id),
+  strain: varchar("strain", { length: 255 }).notNull(),
+  batchName: varchar("batch_name", { length: 255 }).notNull(),
+  initialWeight: decimal("initial_weight", { precision: 8, scale: 2 }).notNull(), // kg
+  currentWeight: decimal("current_weight", { precision: 8, scale: 2 }), // kg
+  targetMoisture: decimal("target_moisture", { precision: 4, scale: 1 }).default('12.0'), // %
+  cureStage: varchar("cure_stage", { length: 50 }).default('drying'), // drying, sweating, sealed_cure, complete
+  startDate: timestamp("start_date").defaultNow().notNull(),
+  expectedEndDate: timestamp("expected_end_date"),
+  actualEndDate: timestamp("actual_end_date"),
+  qualityScore: decimal("quality_score", { precision: 4, scale: 1 }), // 0-100
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const cureEnvironmentProfiles = pgTable("cure_environment_profiles", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  accountId: integer("account_id").references(() => accounts.id).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  strain: varchar("strain", { length: 255 }),
+  cureStage: varchar("cure_stage", { length: 50 }).notNull(), // drying, sweating, sealed_cure
+  targetTemperature: decimal("target_temperature", { precision: 4, scale: 1 }).notNull(), // °C
+  targetHumidity: decimal("target_humidity", { precision: 4, scale: 1 }).notNull(), // %
+  airExchangeRate: decimal("air_exchange_rate", { precision: 4, scale: 1 }), // per hour
+  duration: integer("duration"), // days
+  description: text("description"),
+  isDefault: boolean("is_default").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const cureEnvironmentReadings = pgTable("cure_environment_readings", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  accountId: integer("account_id").references(() => accounts.id).notNull(),
+  cureBatchId: integer("cure_batch_id").references(() => cureBatches.id).notNull(),
+  cureRoomId: integer("cure_room_id").references(() => cureRooms.id).notNull(),
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+  temperature: decimal("temperature", { precision: 4, scale: 1 }).notNull(), // °C
+  humidity: decimal("humidity", { precision: 4, scale: 1 }).notNull(), // %
+  airExchange: decimal("air_exchange", { precision: 4, scale: 1 }), // per hour
+  lightLevel: decimal("light_level", { precision: 6, scale: 2 }).default('0.0'), // lux (should be dark)
+  estimatedMoisture: decimal("estimated_moisture", { precision: 4, scale: 1 }), // %
+  weightReading: decimal("weight_reading", { precision: 8, scale: 2 }), // kg
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const cureQualityTests = pgTable("cure_quality_tests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  accountId: integer("account_id").references(() => accounts.id).notNull(),
+  cureBatchId: integer("cure_batch_id").references(() => cureBatches.id).notNull(),
+  testDate: timestamp("test_date").defaultNow().notNull(),
+  moistureContent: decimal("moisture_content", { precision: 4, scale: 1 }), // %
+  thcContent: decimal("thc_content", { precision: 5, scale: 2 }), // %
+  cbdContent: decimal("cbd_content", { precision: 5, scale: 2 }), // %
+  terpeneProfile: jsonb("terpene_profile"), // JSON object with terpene percentages
+  terpeneRetention: decimal("terpene_retention", { precision: 4, scale: 1 }), // % compared to fresh
+  aromaScore: integer("aroma_score"), // 1-10
+  smoothnessScore: integer("smoothness_score"), // 1-10
+  overallQuality: integer("overall_quality"), // 1-100
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Cure Room Relations
+export const cureRoomsRelations = relations(cureRooms, ({ one, many }) => ({
+  user: one(users, {
+    fields: [cureRooms.userId],
+    references: [users.id],
+  }),
+  account: one(accounts, {
+    fields: [cureRooms.accountId],
+    references: [accounts.id],
+  }),
+  batches: many(cureBatches),
+  environmentReadings: many(cureEnvironmentReadings),
+}));
+
+export const cureBatchesRelations = relations(cureBatches, ({ one, many }) => ({
+  user: one(users, {
+    fields: [cureBatches.userId],
+    references: [users.id],
+  }),
+  account: one(accounts, {
+    fields: [cureBatches.accountId],
+    references: [accounts.id],
+  }),
+  cureRoom: one(cureRooms, {
+    fields: [cureBatches.cureRoomId],
+    references: [cureRooms.id],
+  }),
+  harvest: one(harvests, {
+    fields: [cureBatches.harvestId],
+    references: [harvests.id],
+  }),
+  environmentReadings: many(cureEnvironmentReadings),
+  qualityTests: many(cureQualityTests),
+}));
+
+export const cureEnvironmentProfilesRelations = relations(cureEnvironmentProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [cureEnvironmentProfiles.userId],
+    references: [users.id],
+  }),
+  account: one(accounts, {
+    fields: [cureEnvironmentProfiles.accountId],
+    references: [accounts.id],
+  }),
+}));
+
+export const cureEnvironmentReadingsRelations = relations(cureEnvironmentReadings, ({ one }) => ({
+  user: one(users, {
+    fields: [cureEnvironmentReadings.userId],
+    references: [users.id],
+  }),
+  account: one(accounts, {
+    fields: [cureEnvironmentReadings.accountId],
+    references: [accounts.id],
+  }),
+  cureBatch: one(cureBatches, {
+    fields: [cureEnvironmentReadings.cureBatchId],
+    references: [cureBatches.id],
+  }),
+  cureRoom: one(cureRooms, {
+    fields: [cureEnvironmentReadings.cureRoomId],
+    references: [cureRooms.id],
+  }),
+}));
+
+export const cureQualityTestsRelations = relations(cureQualityTests, ({ one }) => ({
+  user: one(users, {
+    fields: [cureQualityTests.userId],
+    references: [users.id],
+  }),
+  account: one(accounts, {
+    fields: [cureQualityTests.accountId],
+    references: [accounts.id],
+  }),
+  cureBatch: one(cureBatches, {
+    fields: [cureQualityTests.cureBatchId],
+    references: [cureBatches.id],
+  }),
+}));
+
+// Cure Room Insert Schemas
+export const insertCureRoomSchema = createInsertSchema(cureRooms).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCureBatchSchema = createInsertSchema(cureBatches).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCureEnvironmentProfileSchema = createInsertSchema(cureEnvironmentProfiles).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCureEnvironmentReadingSchema = createInsertSchema(cureEnvironmentReadings).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCureQualityTestSchema = createInsertSchema(cureQualityTests).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Cure Room Types
+export type CureRoom = typeof cureRooms.$inferSelect;
+export type InsertCureRoom = z.infer<typeof insertCureRoomSchema>;
+
+export type CureBatch = typeof cureBatches.$inferSelect;
+export type InsertCureBatch = z.infer<typeof insertCureBatchSchema>;
+
+export type CureEnvironmentProfile = typeof cureEnvironmentProfiles.$inferSelect;
+export type InsertCureEnvironmentProfile = z.infer<typeof insertCureEnvironmentProfileSchema>;
+
+export type CureEnvironmentReading = typeof cureEnvironmentReadings.$inferSelect;
+export type InsertCureEnvironmentReading = z.infer<typeof insertCureEnvironmentReadingSchema>;
+
+export type CureQualityTest = typeof cureQualityTests.$inferSelect;
+export type InsertCureQualityTest = z.infer<typeof insertCureQualityTestSchema>;
 
 // Conversation schemas
 export const insertConversationSchema = createInsertSchema(conversations).omit({
