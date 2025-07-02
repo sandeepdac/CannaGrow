@@ -350,6 +350,200 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // KPI Dashboard Endpoints
+  app.get("/api/kpis/compliance", async (req, res) => {
+    try {
+      const complianceEvents = await storage.getComplianceEvents(mockUserId, 100);
+      const coaTests = await storage.getCoaTests(mockUserId, 50);
+      
+      // Calculate compliance KPIs
+      const totalTags = complianceEvents.filter(e => e.eventType === 'plant_tag').length;
+      const completedTags = complianceEvents.filter(e => e.eventType === 'plant_tag' && e.status === 'completed').length;
+      const metrcMatchRate = totalTags > 0 ? (completedTags / totalTags * 100) : 0;
+      
+      // COA turnaround times
+      const coaWithTurnaround = coaTests.filter(t => t.resultsReceivedAt && t.sampleSubmittedAt);
+      const avgTurnaroundDays = coaWithTurnaround.length > 0 
+        ? coaWithTurnaround.reduce((acc, test) => {
+            const days = Math.ceil((new Date(test.resultsReceivedAt!).getTime() - new Date(test.sampleSubmittedAt).getTime()) / (1000 * 60 * 60 * 24));
+            return acc + days;
+          }, 0) / coaWithTurnaround.length
+        : 0;
+      
+      // Regulatory delays
+      const pendingSubmissions = complianceEvents.filter(e => e.eventType === 'regulatory_submission' && e.status === 'pending').length;
+      
+      res.json({
+        metrcMatchRate: Math.round(metrcMatchRate),
+        avgCoaTurnaroundDays: Math.round(avgTurnaroundDays * 10) / 10,
+        pendingRegulatorySubmissions: pendingSubmissions,
+        recentComplianceEvents: complianceEvents.slice(0, 10),
+        recentCoaTests: coaTests.slice(0, 10)
+      });
+    } catch (error: any) {
+      console.error("Compliance KPIs error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/kpis/cultivation", async (req, res) => {
+    try {
+      const gramsPerSqftMetrics = await storage.getCultivationMetrics(mockUserId, 'grams_per_sqft', 50);
+      const gramsPerKwhMetrics = await storage.getCultivationMetrics(mockUserId, 'grams_per_kwh', 50);
+      const wetToDryMetrics = await storage.getCultivationMetrics(mockUserId, 'wet_to_dry_loss', 50);
+      const harvestTimeMetrics = await storage.getCultivationMetrics(mockUserId, 'days_to_harvest', 50);
+      const trimmingMetrics = await storage.getCultivationMetrics(mockUserId, 'trimming_efficiency', 50);
+      
+      // Calculate averages
+      const avgGramsPerSqft = gramsPerSqftMetrics.length > 0 
+        ? gramsPerSqftMetrics.reduce((acc, m) => acc + parseFloat(m.value), 0) / gramsPerSqftMetrics.length 
+        : 0;
+      
+      const avgGramsPerKwh = gramsPerKwhMetrics.length > 0 
+        ? gramsPerKwhMetrics.reduce((acc, m) => acc + parseFloat(m.value), 0) / gramsPerKwhMetrics.length 
+        : 0;
+      
+      const avgWetToDryLoss = wetToDryMetrics.length > 0 
+        ? wetToDryMetrics.reduce((acc, m) => acc + parseFloat(m.value), 0) / wetToDryMetrics.length 
+        : 0;
+      
+      const avgDaysToHarvest = harvestTimeMetrics.length > 0 
+        ? harvestTimeMetrics.reduce((acc, m) => acc + parseFloat(m.value), 0) / harvestTimeMetrics.length 
+        : 0;
+      
+      const avgTrimmingEfficiency = trimmingMetrics.length > 0 
+        ? trimmingMetrics.reduce((acc, m) => acc + parseFloat(m.value), 0) / trimmingMetrics.length 
+        : 0;
+      
+      res.json({
+        avgGramsPerSqft: Math.round(avgGramsPerSqft * 100) / 100,
+        avgGramsPerKwh: Math.round(avgGramsPerKwh * 100) / 100,
+        avgWetToDryLoss: Math.round(avgWetToDryLoss * 10) / 10,
+        avgDaysToHarvest: Math.round(avgDaysToHarvest),
+        avgTrimmingEfficiency: Math.round(avgTrimmingEfficiency * 10) / 10,
+        recentMetrics: {
+          gramsPerSqft: gramsPerSqftMetrics.slice(0, 10),
+          gramsPerKwh: gramsPerKwhMetrics.slice(0, 10),
+          wetToDryLoss: wetToDryMetrics.slice(0, 10),
+          harvestTime: harvestTimeMetrics.slice(0, 10),
+          trimming: trimmingMetrics.slice(0, 10)
+        }
+      });
+    } catch (error: any) {
+      console.error("Cultivation KPIs error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/kpis/financial", async (req, res) => {
+    try {
+      const batchFinancials = await storage.getBatchFinancials(mockUserId, 50);
+      const cultivationCosts = await storage.getCultivationCosts(mockUserId, undefined, 100);
+      
+      // Calculate financial KPIs
+      const avgCostPerGram = batchFinancials.length > 0 
+        ? batchFinancials.reduce((acc, b) => acc + (parseFloat(b.costPerGram || '0')), 0) / batchFinancials.length 
+        : 0;
+      
+      const avgGrossMargin = batchFinancials.length > 0 
+        ? batchFinancials.reduce((acc, b) => acc + (parseFloat(b.grossMargin || '0')), 0) / batchFinancials.length 
+        : 0;
+      
+      // Cost breakdown by category
+      const costsByCategory = cultivationCosts.reduce((acc, cost) => {
+        const category = cost.costCategory;
+        acc[category] = (acc[category] || 0) + parseFloat(cost.amount);
+        return acc;
+      }, {} as Record<string, number>);
+      
+      // Cost per strain
+      const costsByStrain = batchFinancials.reduce((acc, batch) => {
+        // This would require joining with harvest data - simplified for now
+        acc['Mixed Strains'] = (acc['Mixed Strains'] || 0) + parseFloat(batch.totalCost);
+        return acc;
+      }, {} as Record<string, number>);
+      
+      res.json({
+        avgCostPerGram: Math.round(avgCostPerGram * 100) / 100,
+        avgGrossMargin: Math.round(avgGrossMargin * 10) / 10,
+        totalCultivationCosts: Math.round(Object.values(costsByCategory).reduce((a, b) => a + b, 0)),
+        costBreakdown: costsByCategory,
+        costsByStrain: costsByStrain,
+        recentBatchFinancials: batchFinancials.slice(0, 10),
+        recentCosts: cultivationCosts.slice(0, 20)
+      });
+    } catch (error: any) {
+      console.error("Financial KPIs error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // KPI Data Entry Endpoints
+  app.post("/api/compliance-events", async (req, res) => {
+    try {
+      const event = await storage.createComplianceEvent({
+        ...req.body,
+        userId: mockUserId
+      });
+      res.json(event);
+    } catch (error: any) {
+      console.error("Compliance event creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/coa-tests", async (req, res) => {
+    try {
+      const test = await storage.createCoaTest({
+        ...req.body,
+        userId: mockUserId
+      });
+      res.json(test);
+    } catch (error: any) {
+      console.error("COA test creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/cultivation-metrics", async (req, res) => {
+    try {
+      const metric = await storage.createCultivationMetric({
+        ...req.body,
+        userId: mockUserId
+      });
+      res.json(metric);
+    } catch (error: any) {
+      console.error("Cultivation metric creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/cultivation-costs", async (req, res) => {
+    try {
+      const cost = await storage.createCultivationCost({
+        ...req.body,
+        userId: mockUserId
+      });
+      res.json(cost);
+    } catch (error: any) {
+      console.error("Cultivation cost creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/batch-financials", async (req, res) => {
+    try {
+      const financial = await storage.createBatchFinancial({
+        ...req.body,
+        userId: mockUserId
+      });
+      res.json(financial);
+    } catch (error: any) {
+      console.error("Batch financial creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

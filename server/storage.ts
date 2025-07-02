@@ -303,6 +303,189 @@ export class DatabaseStorage implements IStorage {
       .set({ isRead: true })
       .where(and(eq(systemAlerts.userId, userId), eq(systemAlerts.isRead, false)));
   }
+
+  // Compliance Events
+  async getComplianceEvents(userId: number, limit: number = 50): Promise<ComplianceEvent[]> {
+    return await db
+      .select()
+      .from(complianceEvents)
+      .where(eq(complianceEvents.userId, userId))
+      .orderBy(desc(complianceEvents.createdAt))
+      .limit(limit);
+  }
+
+  async createComplianceEvent(event: InsertComplianceEvent): Promise<ComplianceEvent> {
+    const [newEvent] = await db
+      .insert(complianceEvents)
+      .values(event)
+      .returning();
+    return newEvent;
+  }
+
+  async updateComplianceEvent(id: number, event: Partial<InsertComplianceEvent>): Promise<ComplianceEvent> {
+    const [updatedEvent] = await db
+      .update(complianceEvents)
+      .set(event)
+      .where(eq(complianceEvents.id, id))
+      .returning();
+    return updatedEvent;
+  }
+
+  // COA Tests
+  async getCoaTests(userId: number, limit: number = 50): Promise<CoaTest[]> {
+    return await db
+      .select()
+      .from(coaTests)
+      .where(eq(coaTests.userId, userId))
+      .orderBy(desc(coaTests.createdAt))
+      .limit(limit);
+  }
+
+  async getCoaTestsByHarvest(harvestId: number): Promise<CoaTest[]> {
+    return await db
+      .select()
+      .from(coaTests)
+      .where(eq(coaTests.harvestId, harvestId))
+      .orderBy(desc(coaTests.createdAt));
+  }
+
+  async createCoaTest(test: InsertCoaTest): Promise<CoaTest> {
+    const [newTest] = await db
+      .insert(coaTests)
+      .values(test)
+      .returning();
+    return newTest;
+  }
+
+  async updateCoaTest(id: number, test: Partial<InsertCoaTest>): Promise<CoaTest> {
+    const [updatedTest] = await db
+      .update(coaTests)
+      .set(test)
+      .where(eq(coaTests.id, id))
+      .returning();
+    return updatedTest;
+  }
+
+  // Cultivation Metrics
+  async getCultivationMetrics(userId: number, metricType?: string, limit: number = 100): Promise<CultivationMetric[]> {
+    if (metricType) {
+      return await db
+        .select()
+        .from(cultivationMetrics)
+        .where(and(eq(cultivationMetrics.userId, userId), eq(cultivationMetrics.metricType, metricType)))
+        .orderBy(desc(cultivationMetrics.recordedAt))
+        .limit(limit);
+    }
+    
+    return await db
+      .select()
+      .from(cultivationMetrics)
+      .where(eq(cultivationMetrics.userId, userId))
+      .orderBy(desc(cultivationMetrics.recordedAt))
+      .limit(limit);
+  }
+
+  async getCultivationMetricsByGrow(growId: number, metricType?: string): Promise<CultivationMetric[]> {
+    if (metricType) {
+      return await db
+        .select()
+        .from(cultivationMetrics)
+        .where(and(eq(cultivationMetrics.growId, growId), eq(cultivationMetrics.metricType, metricType)))
+        .orderBy(desc(cultivationMetrics.recordedAt));
+    }
+    
+    return await db
+      .select()
+      .from(cultivationMetrics)
+      .where(eq(cultivationMetrics.growId, growId))
+      .orderBy(desc(cultivationMetrics.recordedAt));
+  }
+
+  async createCultivationMetric(metric: InsertCultivationMetric): Promise<CultivationMetric> {
+    const [newMetric] = await db
+      .insert(cultivationMetrics)
+      .values(metric)
+      .returning();
+    return newMetric;
+  }
+
+  // Cultivation Costs
+  async getCultivationCosts(userId: number, category?: string, limit: number = 100): Promise<CultivationCost[]> {
+    if (category) {
+      return await db
+        .select()
+        .from(cultivationCosts)
+        .where(and(eq(cultivationCosts.userId, userId), eq(cultivationCosts.costCategory, category)))
+        .orderBy(desc(cultivationCosts.createdAt))
+        .limit(limit);
+    }
+    
+    return await db
+      .select()
+      .from(cultivationCosts)
+      .where(eq(cultivationCosts.userId, userId))
+      .orderBy(desc(cultivationCosts.createdAt))
+      .limit(limit);
+  }
+
+  async getCultivationCostsByGrow(growId: number, category?: string): Promise<CultivationCost[]> {
+    if (category) {
+      return await db
+        .select()
+        .from(cultivationCosts)
+        .where(and(eq(cultivationCosts.growId, growId), eq(cultivationCosts.costCategory, category)))
+        .orderBy(desc(cultivationCosts.createdAt));
+    }
+    
+    return await db
+      .select()
+      .from(cultivationCosts)
+      .where(eq(cultivationCosts.growId, growId))
+      .orderBy(desc(cultivationCosts.createdAt));
+  }
+
+  async createCultivationCost(cost: InsertCultivationCost): Promise<CultivationCost> {
+    const [newCost] = await db
+      .insert(cultivationCosts)
+      .values(cost)
+      .returning();
+    return newCost;
+  }
+
+  // Batch Financials
+  async getBatchFinancials(userId: number, limit: number = 50): Promise<BatchFinancial[]> {
+    return await db
+      .select()
+      .from(batchFinancials)
+      .where(eq(batchFinancials.userId, userId))
+      .orderBy(desc(batchFinancials.createdAt))
+      .limit(limit);
+  }
+
+  async getBatchFinancialsByHarvest(harvestId: number): Promise<BatchFinancial | undefined> {
+    const [financial] = await db
+      .select()
+      .from(batchFinancials)
+      .where(eq(batchFinancials.harvestId, harvestId));
+    return financial || undefined;
+  }
+
+  async createBatchFinancial(financial: InsertBatchFinancial): Promise<BatchFinancial> {
+    const [newFinancial] = await db
+      .insert(batchFinancials)
+      .values(financial)
+      .returning();
+    return newFinancial;
+  }
+
+  async updateBatchFinancial(id: number, financial: Partial<InsertBatchFinancial>): Promise<BatchFinancial> {
+    const [updatedFinancial] = await db
+      .update(batchFinancials)
+      .set(financial)
+      .where(eq(batchFinancials.id, id))
+      .returning();
+    return updatedFinancial;
+  }
 }
 
 export const storage = new DatabaseStorage();
