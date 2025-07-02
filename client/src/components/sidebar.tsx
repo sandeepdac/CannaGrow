@@ -18,10 +18,13 @@ import {
   DollarSign,
   CheckCircle,
   ChevronDown,
-  ChevronRight
+  ChevronRight,
+  LogOut
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/button";
 
 const mainNavigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
@@ -47,6 +50,7 @@ const aiFeatures = [
 export default function Sidebar() {
   const [location] = useLocation();
   const [isAIExpanded, setIsAIExpanded] = useState(true);
+  const { user, logout } = useAuth();
 
   // Check if any AI feature is currently active
   const isAIFeatureActive = aiFeatures.some(item => location === item.href);
@@ -116,16 +120,28 @@ export default function Sidebar() {
       </div>
       
       <div className="border-t border-gray-200 p-4">
-        <div className="flex items-center">
-          <div className="flex-shrink-0">
-            <div className="w-8 h-8 bg-cannabis-500 rounded-full flex items-center justify-center">
-              <span className="text-white text-sm font-medium">JD</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center">
+            <div className="flex-shrink-0">
+              <div className="w-8 h-8 bg-cannabis-500 rounded-full flex items-center justify-center">
+                <span className="text-white text-sm font-medium">
+                  {user?.username?.slice(0, 2).toUpperCase() || "??"}
+                </span>
+              </div>
+            </div>
+            <div className="ml-3">
+              <p className="text-sm font-medium text-gray-700">{user?.username || "Unknown User"}</p>
+              <p className="text-xs text-gray-500">{user?.role || "User"}</p>
             </div>
           </div>
-          <div className="ml-3">
-            <p className="text-sm font-medium text-gray-700">John Doe</p>
-            <p className="text-xs text-gray-500">Master Grower</p>
-          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => logout()}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
       </div>
     </nav>
