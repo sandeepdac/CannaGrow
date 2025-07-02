@@ -207,7 +207,4 @@ async function seedKPIData() {
   console.log("KPI data seeded successfully!");
 }
 
-// Import statement fix
-import { eq } from "drizzle-orm";
-
 seedKPIData().catch(console.error);

@@ -48,6 +48,9 @@ RESTful API endpoints organized by resource:
 - `/api/plant-observations` - Plant health monitoring
 - `/api/system-alerts` - Alert management
 - `/api/dashboard/summary` - Aggregated dashboard data
+- `/api/kpis/compliance` - Compliance KPIs (Metrc matching, COA turnaround, regulatory delays)
+- `/api/kpis/cultivation` - Cultivation KPIs (grams/sqft, grams/kWh, wet-to-dry loss, harvest timing, trimming efficiency)
+- `/api/kpis/financial` - Financial KPIs (cost per gram, gross margins, cost allocation breakdown)
 
 ### Frontend Features
 - **Dashboard**: Real-time metrics with environmental charts and grow status
@@ -56,6 +59,7 @@ RESTful API endpoints organized by resource:
 - **Harvest Logs**: Comprehensive harvest tracking and quality assessment
 - **Plant Health**: Growth monitoring and observation logging
 - **AI Assistant**: Advanced RAG-powered cultivation guidance and optimization
+- **KPI Dashboard**: Comprehensive business intelligence with compliance, cultivation, and financial metrics
 - **Reports**: Data analytics and cultivation insights
 - **Settings**: System configuration and user preferences
 
