@@ -8,7 +8,8 @@ import {
   FileBarChart, 
   Settings,
   Sprout,
-  Bot 
+  Bot,
+  TrendingUp 
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +20,7 @@ const navigation = [
   { name: "Harvest Logs", href: "/harvest-logs", icon: ClipboardList },
   { name: "Plant Health", href: "/plant-health", icon: Leaf },
   { name: "AI Assistant", href: "/ai-assistant", icon: Bot },
+  { name: "KPIs", href: "/kpis", icon: TrendingUp },
   { name: "Reports", href: "/reports", icon: FileBarChart },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
