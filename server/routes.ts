@@ -3,6 +3,8 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { aiAssistant } from "./ai-assistant";
 import { complianceService } from "./compliance-service";
+import accountRoutes, { requireAccountAccess, requirePermission } from "./account-routes";
+import { accountService } from "./account-service";
 import { 
   insertGrowSchema, insertEnvironmentalReadingSchema, insertHarvestSchema,
   insertLightingScheduleSchema, insertPlantObservationSchema, insertSystemAlertSchema,
@@ -11,8 +13,12 @@ import {
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Mount account management routes
+  app.use("/api", accountRoutes);
+
   // Mock user ID for now (in a real app, this would come from authentication)
   const mockUserId = 3;
+  const mockAccountId = 1;
 
   // Grows
   app.get("/api/grows", async (req, res) => {
