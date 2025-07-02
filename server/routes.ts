@@ -45,6 +45,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(401).json({ error: "Invalid credentials" });
       }
 
+      // Check if user has a password (not OAuth-only user)
+      if (!user.password) {
+        return res.status(401).json({ error: "Please use OAuth login for this account" });
+      }
+
       const isValid = await bcrypt.compare(password, user.password);
       if (!isValid) {
         return res.status(401).json({ error: "Invalid credentials" });
