@@ -818,23 +818,19 @@ Based on this real cultivation data and extensive cannabis cultivation knowledge
 
 Make this plan actionable and specific to current environmental conditions. Include specific numeric targets and adjustment protocols.`;
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert cannabis cultivation advisor with deep knowledge of strain genetics, cultivation techniques, and environmental optimization. Provide detailed, actionable cultivation guidance."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        max_tokens: 2000,
-        temperature: 0.3
-      });
+      const messages = [
+        {
+          role: "system",
+          content: "You are an expert cannabis cultivation advisor with deep knowledge of strain genetics, cultivation techniques, and environmental optimization. Provide detailed, actionable cultivation guidance."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ];
 
-      return response.choices[0].message.content || "Unable to generate grow plan. Please try again.";
+      const response = await deepseek.createCompletion(messages, 2000, 0.3);
+      return response || "Unable to generate grow plan. Please try again.";
     } catch (error: any) {
       console.error("Dynamic grow plan generation error:", error);
       throw new Error("Failed to generate dynamic grow plan. Please try again.");
@@ -903,23 +899,19 @@ Based on this data, provide a comprehensive predictive analysis including:
 
 Focus on actionable insights with specific numeric targets and timing.`;
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert cannabis cultivation diagnostician specializing in predictive analysis and issue prevention. Provide specific, actionable insights based on data patterns."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        max_tokens: 1500,
-        temperature: 0.2
-      });
+      const messages = [
+        {
+          role: "system",
+          content: "You are an expert cannabis cultivation diagnostician specializing in predictive analysis and issue prevention. Provide specific, actionable insights based on data patterns."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ];
 
-      return response.choices[0].message.content || "Unable to generate predictive analysis. Please try again.";
+      const response = await deepseek.createCompletion(messages, 1500, 0.2);
+      return response || "Unable to generate predictive analysis. Please try again.";
     } catch (error: any) {
       console.error("Predictive issue detection error:", error);
       throw new Error("Failed to generate predictive analysis. Please try again.");
@@ -986,23 +978,19 @@ Generate detailed strain-specific optimization recommendations including:
 
 Provide specific, actionable recommendations with numeric targets and timing based on the strain's known characteristics.`;
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-        messages: [
-          {
-            role: "system",
-            content: "You are a cannabis genetics expert and cultivation specialist with comprehensive knowledge of strain-specific requirements, cannabinoid profiles, and optimization techniques."
-          },
+      const messages = [
+        {
+          role: "system",
+          content: "You are a cannabis genetics expert and cultivation specialist with comprehensive knowledge of strain-specific requirements, cannabinoid profiles, and optimization techniques."
+        },
           {
             role: "user",
             content: prompt
           }
-        ],
-        max_tokens: 2000,
-        temperature: 0.3
-      });
+      ];
 
-      return response.choices[0].message.content || "Unable to generate strain optimization. Please try again.";
+      const response = await deepseek.createCompletion(messages, 2000, 0.3);
+      return response || "Unable to generate strain optimization. Please try again.";
     } catch (error: any) {
       console.error("Strain optimization generation error:", error);
       throw new Error("Failed to generate strain optimization. Please try again.");
