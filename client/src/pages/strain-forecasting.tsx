@@ -94,15 +94,16 @@ export default function StrainForecasting() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900">Strain-Specific Forecasting</h1>
-          <p className="text-gray-600 mt-2">AI-powered predictions for yield, cannabinoid levels, and harvest timing</p>
-        </div>
-        <div className="flex items-center space-x-4">
-          <Select value={selectedGrow} onValueChange={setSelectedGrow}>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
+      <div className="p-8 space-y-8">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <h1 className="text-4xl font-bold text-gray-900 tracking-tight">Strain-Specific Forecasting</h1>
+            <p className="text-lg text-gray-600">AI-powered predictions for yield, cannabinoid levels, and harvest timing</p>
+          </div>
+          <div className="flex items-center space-x-4">
+            <Select value={selectedGrow} onValueChange={setSelectedGrow}>
             <SelectTrigger className="w-48">
               <SelectValue placeholder="Select grow cycle" />
             </SelectTrigger>
@@ -121,11 +122,11 @@ export default function StrainForecasting() {
               <SelectItem value="amnesia-haze">Amnesia Haze</SelectItem>
             </SelectContent>
           </Select>
+          </div>
         </div>
-      </div>
 
-      {/* Prediction Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Prediction Overview Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Predicted Yield</CardTitle>
@@ -331,6 +332,7 @@ export default function StrainForecasting() {
           </Tabs>
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }
