@@ -5,6 +5,7 @@ import { aiAssistant } from "./ai-assistant";
 import { complianceService } from "./compliance-service";
 import accountRoutes, { requireAccountAccess, requirePermission } from "./account-routes";
 import { accountService } from "./account-service";
+import { virtualTwinService } from "./virtual-twin-service";
 import bcrypt from "bcrypt";
 import { z } from "zod";
 import { 
