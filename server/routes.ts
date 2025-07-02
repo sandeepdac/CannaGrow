@@ -435,16 +435,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI Assistant Routes
+  // Enhanced AI Assistant Routes
+
+  // Get user conversations
+  app.get("/api/ai-assistant/conversations", async (req, res) => {
+    try {
+      const conversations = await storage.getConversationsByUser(mockUserId);
+      res.json(conversations);
+    } catch (error: any) {
+      console.error("Get conversations error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get conversation with messages
+  app.get("/api/ai-assistant/conversations/:id", async (req, res) => {
+    try {
+      const conversationId = parseInt(req.params.id);
+      const conversation = await storage.getConversationWithMessages(conversationId);
+      
+      if (!conversation) {
+        return res.status(404).json({ error: "Conversation not found" });
+      }
+      
+      res.json(conversation);
+    } catch (error: any) {
+      console.error("Get conversation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create new conversation
+  app.post("/api/ai-assistant/conversations", async (req, res) => {
+    try {
+      const { title } = req.body;
+      const conversation = await storage.createConversation(mockUserId, mockAccountId, title);
+      res.json(conversation);
+    } catch (error: any) {
+      console.error("Create conversation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Enhanced chat endpoint with conversation persistence
   app.post("/api/ai-assistant/chat", async (req, res) => {
     try {
-      const { question, conversationHistory } = req.body;
+      const { question, conversationId, createNew } = req.body;
+      
       if (!question) {
         return res.status(400).json({ error: "Question is required" });
       }
-
-      const response = await aiAssistant.getAIResponse(mockUserId, question, conversationHistory || []);
-      res.json({ response });
+      
+      let currentConversationId = conversationId;
+      
+      // Create new conversation if requested or none provided
+      if (createNew || !conversationId) {
+        const title = question.length > 50 ? question.substring(0, 50) + "..." : question;
+        const newConversation = await storage.createConversation(mockUserId, mockAccountId, title);
+        currentConversationId = newConversation.id;
+      }
+      
+      // Add user message to conversation
+      await storage.addMessageToConversation(currentConversationId, 'user', question);
+      
+      // Get conversation history for context
+      const conversationData = await storage.getConversationWithMessages(currentConversationId);
+      const conversationHistory = conversationData?.messages || [];
+      
+      // Get AI response
+      const aiResponse = await aiAssistant.getAIResponse(mockUserId, question, conversationHistory);
+      
+      // Add AI response to conversation
+      await storage.addMessageToConversation(currentConversationId, 'assistant', aiResponse);
+      
+      res.json({ 
+        response: aiResponse, 
+        conversationId: currentConversationId,
+        conversation: conversationData?.conversation 
+      });
     } catch (error: any) {
       console.error("AI Assistant chat error:", error);
       res.status(500).json({ error: error.message });

@@ -2,7 +2,7 @@ import {
   users, grows, environmentalReadings, harvests, lightingSchedules, plantObservations, systemAlerts,
   complianceEvents, coaTests, cultivationMetrics, cultivationCosts, batchFinancials,
   complianceIntegrations, trackAndTrace, auditLogs, discrepancyReports, complianceSyncHistory,
-  parReadings, dliCalculations, photosynthesisMetrics,
+  conversations, conversationMessages, parReadings, dliCalculations, photosynthesisMetrics,
   type User, type InsertUser, type Grow, type InsertGrow, 
   type EnvironmentalReading, type InsertEnvironmentalReading,
   type Harvest, type InsertHarvest, type LightingSchedule, type InsertLightingSchedule,
@@ -13,6 +13,7 @@ import {
   type ComplianceIntegration, type InsertComplianceIntegration, type TrackAndTrace, type InsertTrackAndTrace,
   type AuditLog, type InsertAuditLog, type DiscrepancyReport, type InsertDiscrepancyReport,
   type ComplianceSyncHistory, type InsertComplianceSyncHistory,
+  type Conversation, type InsertConversation, type ConversationMessage, type InsertConversationMessage,
   type ParReading, type InsertParReading, type DliCalculation, type InsertDliCalculation,
   type PhotosynthesisMetric, type InsertPhotosynthesisMetric
 } from "@shared/schema";
@@ -802,6 +803,90 @@ export class DatabaseStorage implements IStorage {
       .values(metric)
       .returning();
     return newMetric;
+  }
+
+  // AI Assistant Conversation Methods
+
+  async createConversation(userId: number, accountId: number, title?: string): Promise<Conversation> {
+    const [conversation] = await db
+      .insert(conversations)
+      .values({
+        accountId,
+        userId,
+        title: title || `Conversation ${new Date().toLocaleDateString()}`,
+        isActive: true,
+      })
+      .returning();
+    return conversation;
+  }
+
+  async getConversationsByUser(userId: number, limit = 10): Promise<Conversation[]> {
+    return await db
+      .select()
+      .from(conversations)
+      .where(eq(conversations.userId, userId))
+      .orderBy(desc(conversations.updatedAt))
+      .limit(limit);
+  }
+
+  async getConversationWithMessages(conversationId: number): Promise<{
+    conversation: Conversation;
+    messages: ConversationMessage[];
+  } | null> {
+    const conversation = await db.query.conversations.findFirst({
+      where: eq(conversations.id, conversationId),
+      with: {
+        messages: {
+          orderBy: [conversationMessages.timestamp],
+        },
+      },
+    });
+
+    if (!conversation) return null;
+
+    return {
+      conversation,
+      messages: conversation.messages,
+    };
+  }
+
+  async addMessageToConversation(
+    conversationId: number, 
+    role: 'user' | 'assistant', 
+    content: string, 
+    metadata?: any
+  ): Promise<ConversationMessage> {
+    const [message] = await db
+      .insert(conversationMessages)
+      .values({
+        conversationId,
+        role,
+        content,
+        metadata,
+      })
+      .returning();
+
+    // Update conversation timestamp
+    await db
+      .update(conversations)
+      .set({ updatedAt: new Date() })
+      .where(eq(conversations.id, conversationId));
+
+    return message;
+  }
+
+  async updateConversationTitle(conversationId: number, title: string): Promise<void> {
+    await db
+      .update(conversations)
+      .set({ title, updatedAt: new Date() })
+      .where(eq(conversations.id, conversationId));
+  }
+
+  async deactivateConversation(conversationId: number): Promise<void> {
+    await db
+      .update(conversations)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(conversations.id, conversationId));
   }
 }
 
