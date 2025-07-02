@@ -22,6 +22,7 @@ import CostYieldOptimizer from "@/pages/cost-yield-optimizer";
 import ComplianceAlerts from "@/pages/compliance-alerts";
 import VirtualTwins from "@/pages/virtual-twins";
 import NotFound from "@/pages/not-found";
+import Signup from "@/pages/signup";
 import Sidebar from "@/components/sidebar";
 
 function AuthenticatedApp() {

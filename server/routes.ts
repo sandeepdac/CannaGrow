@@ -8,6 +8,7 @@ import accountRoutes, { requireAccountAccess, requirePermission } from "./accoun
 import { accountService } from "./account-service";
 import { virtualTwinService } from "./virtual-twin-service";
 import bcrypt from "bcrypt";
+import crypto from "crypto";
 import { z } from "zod";
 import { 
   insertGrowSchema, insertEnvironmentalReadingSchema, insertHarvestSchema,
@@ -31,6 +32,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Mount account management routes
   app.use("/api", accountRoutes);
+
+  // Signup Route
+  app.post("/api/auth/signup", async (req, res) => {
+    try {
+      const { email, password, firstName, lastName, username, accountName } = z.object({
+        email: z.string().email(),
+        password: z.string().min(8),
+        firstName: z.string().min(1),
+        lastName: z.string().min(1),
+        username: z.string().min(3),
+        accountName: z.string().optional()
+      }).parse(req.body);
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByUsername(username);
+      if (existingUser) {
+        return res.status(400).json({ error: "Username already exists" });
+      }
+
+      const existingEmail = await storage.getUserByEmail(email);
+      if (existingEmail) {
+        return res.status(400).json({ error: "Email already exists" });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 12);
+
+      // Create account if needed (simplified for now)
+      let accountId = 1; // Use default account for now
+
+      // Create user
+      const user = await storage.createUser({
+        accountId,
+        username,
+        password: hashedPassword,
+        email,
+        firstName,
+        lastName,
+        role: "user",
+        permissions: [],
+        isActive: true,
+        isEmailVerified: false
+      });
+
+      // Store user in session
+      (req.session as any).userId = user.id;
+      (req.session as any).accountId = user.accountId;
+
+      res.json({
+        user: {
+          id: user.id,
+          username: user.username,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          role: user.role,
+          accountId: user.accountId,
+        },
+        message: "Account created successfully"
+      });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
 
   // Authentication Routes
   app.post("/api/auth/login", async (req, res) => {
