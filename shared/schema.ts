@@ -934,6 +934,26 @@ export type InsertVirtualTwinReplication = z.infer<typeof insertVirtualTwinRepli
 export type ReplicationSimulation = typeof replicationSimulations.$inferSelect;
 export type InsertReplicationSimulation = z.infer<typeof insertReplicationSimulationSchema>;
 
+// AI Assistant Conversation Storage
+export const conversations = pgTable("conversations", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  title: varchar("title", { length: 255 }),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const conversationMessages = pgTable("conversation_messages", {
+  id: serial("id").primaryKey(),
+  conversationId: integer("conversation_id").notNull().references(() => conversations.id, { onDelete: "cascade" }),
+  role: varchar("role", { length: 20 }).notNull(), // 'user' or 'assistant'
+  content: text("content").notNull(),
+  metadata: jsonb("metadata"), // Store additional context like grow IDs, strain names, etc.
+  timestamp: timestamp("timestamp").defaultNow().notNull(),
+});
+
 // Photosynthesis Monitoring Tables
 export const parReadings = pgTable("par_readings", {
   id: serial("id").primaryKey(),
@@ -979,6 +999,26 @@ export const photosynthesisMetrics = pgTable("photosynthesis_metrics", {
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+// Relations for conversation tables
+export const conversationsRelations = relations(conversations, ({ one, many }) => ({
+  account: one(accounts, {
+    fields: [conversations.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [conversations.userId],
+    references: [users.id],
+  }),
+  messages: many(conversationMessages),
+}));
+
+export const conversationMessagesRelations = relations(conversationMessages, ({ one }) => ({
+  conversation: one(conversations, {
+    fields: [conversationMessages.conversationId],
+    references: [conversations.id],
+  }),
+}));
 
 // Relations for photosynthesis tables
 export const parReadingsRelations = relations(parReadings, ({ one }) => ({
@@ -1051,3 +1091,22 @@ export type InsertDliCalculation = z.infer<typeof insertDliCalculationSchema>;
 
 export type PhotosynthesisMetric = typeof photosynthesisMetrics.$inferSelect;
 export type InsertPhotosynthesisMetric = z.infer<typeof insertPhotosynthesisMetricSchema>;
+
+// Conversation schemas
+export const insertConversationSchema = createInsertSchema(conversations).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertConversationMessageSchema = createInsertSchema(conversationMessages).omit({
+  id: true,
+  timestamp: true,
+});
+
+// Conversation types
+export type Conversation = typeof conversations.$inferSelect;
+export type InsertConversation = z.infer<typeof insertConversationSchema>;
+
+export type ConversationMessage = typeof conversationMessages.$inferSelect;
+export type InsertConversationMessage = z.infer<typeof insertConversationMessageSchema>;
