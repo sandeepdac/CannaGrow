@@ -20,7 +20,8 @@ import {
   ChevronDown,
   ChevronRight,
   LogOut,
-  Copy
+  Copy,
+  Sun
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -31,6 +32,7 @@ const mainNavigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
   { name: "Environment", href: "/environment", icon: Thermometer },
   { name: "Lighting", href: "/lighting", icon: Lightbulb },
+  { name: "Photosynthesis", href: "/photosynthesis", icon: Sun },
   { name: "Harvest Logs", href: "/harvest-logs", icon: ClipboardList },
   { name: "Plant Health", href: "/plant-health", icon: Leaf },
   { name: "KPIs", href: "/kpis", icon: TrendingUp },
