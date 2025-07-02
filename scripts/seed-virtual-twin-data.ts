@@ -65,6 +65,7 @@ async function seedVirtualTwinData() {
         .values([
           {
             growId: sampleGrows[0].id,
+            strain: "OG Kush",
             wetWeight: 720, // 1.8g per sqft for 400 sqft
             dryWeight: 600,
             trimWeight: 580,
@@ -76,6 +77,7 @@ async function seedVirtualTwinData() {
           },
           {
             growId: sampleGrows[1].id,
+            strain: "Blue Dream",
             wetWeight: 640, // 1.6g per sqft
             dryWeight: 520,
             trimWeight: 500,
@@ -87,6 +89,7 @@ async function seedVirtualTwinData() {
           },
           {
             growId: sampleGrows[2].id,
+            strain: "Gorilla Glue #4",
             wetWeight: 800, // 2.0g per sqft
             dryWeight: 680,
             trimWeight: 650,
