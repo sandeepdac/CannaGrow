@@ -16,9 +16,16 @@ async function seedCureRoomData() {
   console.log("Seeding cure room data...");
   
   try {
-    // First, let's get or create a default account and user
-    const mockAccountId = 1;
-    const mockUserId = 1;
+    // Get existing users and accounts from the database
+    const [existingUser] = await db.select().from(schema.users).limit(1);
+    const [existingAccount] = await db.select().from(schema.accounts).limit(1);
+    
+    if (!existingUser || !existingAccount) {
+      throw new Error("No users or accounts found. Please run the main seed script first.");
+    }
+    
+    const mockAccountId = existingAccount.id;
+    const mockUserId = existingUser.id;
 
     // Create cure rooms
     const cureRooms = [
@@ -267,7 +274,7 @@ async function seedCureRoomData() {
         accountId: mockAccountId,
         cureBatchId: batch.id,
         testDate: batch.actualEndDate || new Date(),
-        moistureContent: targetMoistureNum + (Math.random() - 0.5) * 1,
+        moistureContent: (targetMoistureNum + (Math.random() - 0.5) * 1).toFixed(1),
         thcContent: (18 + Math.random() * 7).toFixed(2), // 18-25% THC
         cbdContent: (0.5 + Math.random() * 2).toFixed(2), // 0.5-2.5% CBD
         terpeneProfile: {
@@ -280,7 +287,7 @@ async function seedCureRoomData() {
         terpeneRetention: (85 + Math.random() * 10).toFixed(1), // 85-95% retention
         aromaScore: Math.floor(7 + Math.random() * 3), // 7-10
         smoothnessScore: Math.floor(7 + Math.random() * 3), // 7-10
-        overallQuality: parseFloat(batch.qualityScore || "85.0"),
+        overallQuality: Math.floor(parseFloat(batch.qualityScore || "85.0")),
         notes: batch.strain === "White Widow" 
           ? "Excellent cure with strong citrus notes and smooth smoke"
           : "Good overall quality with minor room for improvement in humidity control",
