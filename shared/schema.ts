@@ -82,10 +82,90 @@ export const systemAlerts = pgTable("system_alerts", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Compliance tracking tables
+export const complianceEvents = pgTable("compliance_events", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").references(() => grows.id),
+  eventType: text("event_type").notNull(), // 'plant_tag', 'batch_test', 'regulatory_submission'
+  metrcTag: text("metrc_tag"),
+  status: text("status").notNull().default('pending'), // 'pending', 'completed', 'failed'
+  submittedAt: timestamp("submitted_at"),
+  completedAt: timestamp("completed_at"),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const coaTests = pgTable("coa_tests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  harvestId: integer("harvest_id").notNull().references(() => harvests.id),
+  labName: text("lab_name").notNull(),
+  sampleSubmittedAt: timestamp("sample_submitted_at").notNull(),
+  resultsReceivedAt: timestamp("results_received_at"),
+  thcPercent: decimal("thc_percent", { precision: 5, scale: 2 }),
+  cbdPercent: decimal("cbd_percent", { precision: 5, scale: 2 }),
+  moisturePercent: decimal("moisture_percent", { precision: 5, scale: 2 }),
+  pesticidesPass: boolean("pesticides_pass"),
+  microbialsPass: boolean("microbials_pass"),
+  heavyMetalsPass: boolean("heavy_metals_pass"),
+  status: text("status").notNull().default('pending'), // 'pending', 'passed', 'failed'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Cultivation efficiency tracking
+export const cultivationMetrics = pgTable("cultivation_metrics", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").notNull().references(() => grows.id),
+  metricType: text("metric_type").notNull(), // 'harvest_yield', 'energy_usage', 'trimming_session'
+  value: decimal("value", { precision: 10, scale: 4 }).notNull(),
+  unit: text("unit").notNull(), // 'grams', 'kwh', 'hours', 'sqft'
+  period: text("period"), // 'daily', 'weekly', 'total'
+  recordedAt: timestamp("recorded_at").notNull(),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Financial tracking
+export const cultivationCosts = pgTable("cultivation_costs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").references(() => grows.id),
+  costCategory: text("cost_category").notNull(), // 'labor', 'energy', 'nutrients', 'equipment', 'testing'
+  amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
+  description: text("description"),
+  vendor: text("vendor"),
+  invoiceDate: timestamp("invoice_date"),
+  period: text("period").default('one-time'), // 'one-time', 'monthly', 'per-harvest'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const batchFinancials = pgTable("batch_financials", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id),
+  harvestId: integer("harvest_id").notNull().references(() => harvests.id),
+  totalCost: decimal("total_cost", { precision: 10, scale: 2 }).notNull(),
+  laborCost: decimal("labor_cost", { precision: 10, scale: 2 }).default('0'),
+  energyCost: decimal("energy_cost", { precision: 10, scale: 2 }).default('0'),
+  nutrientCost: decimal("nutrient_cost", { precision: 10, scale: 2 }).default('0'),
+  testingCost: decimal("testing_cost", { precision: 10, scale: 2 }).default('0'),
+  otherCost: decimal("other_cost", { precision: 10, scale: 2 }).default('0'),
+  salePrice: decimal("sale_price", { precision: 10, scale: 2 }),
+  costPerGram: decimal("cost_per_gram", { precision: 8, scale: 4 }),
+  grossMargin: decimal("gross_margin", { precision: 5, scale: 2 }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   grows: many(grows),
   alerts: many(systemAlerts),
+  complianceEvents: many(complianceEvents),
+  coaTests: many(coaTests),
+  cultivationMetrics: many(cultivationMetrics),
+  cultivationCosts: many(cultivationCosts),
+  batchFinancials: many(batchFinancials),
 }));
 
 export const growsRelations = relations(grows, ({ one, many }) => ({
