@@ -23,6 +23,7 @@ import CostYieldOptimizer from "@/pages/cost-yield-optimizer";
 import ComplianceAlerts from "@/pages/compliance-alerts";
 import VirtualTwins from "@/pages/virtual-twins";
 import Photosynthesis from "@/pages/photosynthesis";
+import CureRoomManagement from "@/pages/cure-room-management";
 import NotFound from "@/pages/not-found";
 import Signup from "@/pages/signup";
 import Sidebar from "@/components/sidebar";
@@ -50,6 +51,7 @@ function AuthenticatedApp() {
           <Route path="/ai/compliance-alerts" component={ComplianceAlerts} />
           <Route path="/virtual-twins" component={VirtualTwins} />
           <Route path="/photosynthesis" component={Photosynthesis} />
+          <Route path="/cure-room-management" component={CureRoomManagement} />
           <Route component={NotFound} />
         </Switch>
       </main>
