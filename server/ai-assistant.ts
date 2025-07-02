@@ -1,8 +1,35 @@
-import OpenAI from "openai";
+import axios from "axios";
 import { storage } from "./storage";
 
-// the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// DeepSeek AI configuration
+const DEEPSEEK_API_URL = 'https://api.deepseek.com/chat/completions';
+const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
+
+class DeepSeekClient {
+  async createCompletion(messages: any[], maxTokens = 1500, temperature = 0.7) {
+    try {
+      const response = await axios.post(DEEPSEEK_API_URL, {
+        model: "deepseek-chat",
+        messages: messages,
+        max_tokens: maxTokens,
+        temperature: temperature,
+        stream: false
+      }, {
+        headers: {
+          'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      return response.data.choices[0].message.content;
+    } catch (error: any) {
+      console.error('DeepSeek API error:', error.response?.data || error.message);
+      throw error;
+    }
+  }
+}
+
+const deepseek = new DeepSeekClient();
 
 interface CultivationContext {
   activeGrows: any[];
@@ -458,19 +485,11 @@ Analyze this comprehensive facility data to provide intelligent, data-driven cul
       messages.push({ role: "user" as const, content: userQuestion });
 
       try {
-        const response = await openai.chat.completions.create({
-          model: "gpt-4o", // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-          messages,
-          max_tokens: 1500,
-          temperature: 0.7,
-          presence_penalty: 0.1,
-          frequency_penalty: 0.1
-        });
-
-        return response.choices[0].message.content || "I apologize, but I couldn't generate a response at this time.";
+        const response = await deepseek.createCompletion(messages, 1500, 0.7);
+        return response || "I apologize, but I couldn't generate a response at this time.";
       } catch (apiError: any) {
-        // Handle quota exceeded with intelligent fallback
-        if (apiError.status === 429 || apiError.code === 'insufficient_quota') {
+        // Handle rate limits or other API errors with intelligent fallback
+        if (apiError.response?.status === 429 || apiError.response?.status === 402) {
           return this.generateIntelligentFallbackResponse(userQuestion, context);
         }
         throw apiError;
@@ -638,23 +657,19 @@ Please analyze:
 Focus on temperature, humidity, CO2, and lighting conditions.`;
 
       try {
-        const response = await openai.chat.completions.create({
-          model: "gpt-4o",
-          messages: [
-            { 
-              role: "system", 
-              content: "You are an expert cannabis cultivation environmental specialist. Analyze the provided data and give specific, actionable recommendations for optimal growing conditions."
-            },
-            { role: "user", content: prompt }
-          ],
-          max_tokens: 800,
-          temperature: 0.5
-        });
+        const messages = [
+          { 
+            role: "system", 
+            content: "You are an expert cannabis cultivation environmental specialist. Analyze the provided data and give specific, actionable recommendations for optimal growing conditions."
+          },
+          { role: "user", content: prompt }
+        ];
 
-        return response.choices[0].message.content || "Unable to analyze environmental conditions at this time.";
+        const response = await deepseek.createCompletion(messages, 800, 0.5);
+        return response || "Unable to analyze environmental conditions at this time.";
       } catch (apiError: any) {
-        // Handle quota exceeded with intelligent fallback
-        if (apiError.status === 429 || apiError.code === 'insufficient_quota') {
+        // Handle rate limits with intelligent fallback
+        if (apiError.response?.status === 429 || apiError.response?.status === 402) {
           return this.generateEnvironmentalFallback(context);
         }
         throw apiError;
@@ -710,20 +725,16 @@ Based on this grow data, please predict:
 
 Consider the strain characteristics, current plant health, and environmental conditions.`;
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { 
-            role: "system", 
-            content: "You are an expert cannabis cultivation consultant specializing in harvest timing and yield optimization. Provide specific, actionable predictions and recommendations."
-          },
-          { role: "user", content: prompt }
-        ],
-        max_tokens: 800,
-        temperature: 0.6
-      });
+      const messages = [
+        { 
+          role: "system", 
+          content: "You are an expert cannabis cultivation consultant specializing in harvest timing and yield optimization. Provide specific, actionable predictions and recommendations."
+        },
+        { role: "user", content: prompt }
+      ];
 
-      return response.choices[0].message.content || "Unable to predict harvest timing at this time.";
+      const response = await deepseek.createCompletion(messages, 800, 0.6);
+      return response || "Unable to predict harvest timing at this time.";
     } catch (error) {
       console.error("Harvest prediction error:", error);
       throw new Error("Failed to predict harvest timing.");
@@ -751,20 +762,16 @@ Please provide:
 
 Consider the current environmental conditions and recent plant observations in your analysis.`;
 
-      const response = await openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          { 
-            role: "system", 
-            content: "You are an expert cannabis plant pathologist and cultivation troubleshooter. Provide detailed diagnostic and treatment recommendations based on symptoms and growing conditions."
-          },
-          { role: "user", content: prompt }
-        ],
-        max_tokens: 1000,
-        temperature: 0.5
-      });
+      const messages = [
+        { 
+          role: "system", 
+          content: "You are an expert cannabis plant pathologist and cultivation troubleshooter. Provide detailed diagnostic and treatment recommendations based on symptoms and growing conditions."
+        },
+        { role: "user", content: prompt }
+      ];
 
-      return response.choices[0].message.content || "Unable to provide troubleshooting advice at this time.";
+      const response = await deepseek.createCompletion(messages, 1000, 0.5);
+      return response || "Unable to provide troubleshooting advice at this time.";
     } catch (error) {
       console.error("Plant health troubleshooting error:", error);
       throw new Error("Failed to troubleshoot plant health issues.");
