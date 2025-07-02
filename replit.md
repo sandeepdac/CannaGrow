@@ -123,6 +123,7 @@ RESTful API endpoints organized by resource:
 - July 2, 2025: Integrated DeepSeek AI to replace OpenAI for the RAG model - provides more cost-effective and reliable AI responses with higher rate limits and better cultivation-specific performance
 - July 2, 2025: Added comprehensive KPI dashboard with compliance metrics (Metrc matching, COA turnaround, regulatory delays), cultivation efficiency metrics (grams/sqft, grams/kWh, wet-to-dry loss, harvest timing, trimming efficiency), and financial analytics (cost per gram, gross margins, cost allocation breakdown)
 - July 2, 2025: Completed comprehensive compliance integration system with Metrc, BioTrack, and Canix APIs, featuring real-time track-and-trace synchronization, automated discrepancy detection, digital audit logs, and comprehensive sync history tracking with full API endpoints and interactive dashboard
+- July 2, 2025: Reorganized AI features under dedicated AI tab with 4 specialized tools: Strain-Specific Forecasting (yield/THC/harvest predictions), Anomaly Detection (mold/pest/humidity alerts), Cost vs Yield Optimizer (grams-per-watt maximization), and Compliance Alert AI (tag mismatches/test failure prevention)
 
 ## User Preferences
 

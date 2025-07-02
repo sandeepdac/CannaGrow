@@ -13,6 +13,10 @@ import Settings from "@/pages/settings";
 import AIAssistant from "@/pages/ai-assistant";
 import KPIs from "@/pages/kpis";
 import Compliance from "@/pages/compliance";
+import StrainForecasting from "@/pages/strain-forecasting";
+import AnomalyDetection from "@/pages/anomaly-detection";
+import CostYieldOptimizer from "@/pages/cost-yield-optimizer";
+import ComplianceAlerts from "@/pages/compliance-alerts";
 import NotFound from "@/pages/not-found";
 import Sidebar from "@/components/sidebar";
 
@@ -32,6 +36,10 @@ function Router() {
           <Route path="/compliance" component={Compliance} />
           <Route path="/settings" component={Settings} />
           <Route path="/ai-assistant" component={AIAssistant} />
+          <Route path="/ai/strain-forecasting" component={StrainForecasting} />
+          <Route path="/ai/anomaly-detection" component={AnomalyDetection} />
+          <Route path="/ai/cost-yield-optimizer" component={CostYieldOptimizer} />
+          <Route path="/ai/compliance-alerts" component={ComplianceAlerts} />
           <Route component={NotFound} />
         </Switch>
       </main>
