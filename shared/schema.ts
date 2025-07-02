@@ -3,17 +3,86 @@ import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// Multi-tenant account structure
+export const accounts = pgTable("accounts", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // Company/organization name
+  slug: text("slug").notNull().unique(), // URL-friendly identifier
+  subscriptionTier: text("subscription_tier").default("free"), // free, pro, enterprise
+  subscriptionStatus: text("subscription_status").default("active"), // active, suspended, cancelled
+  maxUsers: integer("max_users").default(1),
+  maxRooms: integer("max_rooms").default(2),
+  maxPlants: integer("max_plants").default(100),
+  billingEmail: text("billing_email"),
+  stripeCustomerId: text("stripe_customer_id"),
+  trialEndsAt: timestamp("trial_ends_at"),
+  subscriptionEndsAt: timestamp("subscription_ends_at"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  email: text("email"),
-  role: text("role").default("grower"),
+  email: text("email").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  role: text("role").default("user"), // super_admin, account_admin, grower, qa, trimmer, viewer
+  permissions: json("permissions").$type<string[]>().default([]), // granular permissions array
+  isActive: boolean("is_active").default(true),
+  lastLoginAt: timestamp("last_login_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Invitation system for team management
+export const invitations = pgTable("invitations", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  permissions: json("permissions").$type<string[]>().default([]),
+  invitedBy: integer("invited_by").notNull(), // userId
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  acceptedAt: timestamp("accepted_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Subscription plans and billing
+export const subscriptionPlans = pgTable("subscription_plans", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(), // Free, Pro, Enterprise
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  billingInterval: text("billing_interval").notNull(), // monthly, yearly
+  features: json("features").$type<string[]>().default([]),
+  maxUsers: integer("max_users"),
+  maxRooms: integer("max_rooms"),
+  maxPlants: integer("max_plants"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Activity logs for audit trail
+export const activityLogs = pgTable("activity_logs", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  userId: integer("user_id").notNull(),
+  action: text("action").notNull(), // login, create_grow, update_plant, etc.
+  entityType: text("entity_type"), // grow, plant, user, etc.
+  entityId: integer("entity_id"),
+  metadata: json("metadata"),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const grows = pgTable("grows", {
   id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
   userId: integer("user_id").notNull(),
   name: text("name").notNull(),
   strain: text("strain").notNull(),
@@ -248,8 +317,24 @@ export const complianceSyncHistory = pgTable("compliance_sync_history", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Relations
-export const usersRelations = relations(users, ({ many }) => ({
+// Multi-tenant Relations
+export const accountsRelations = relations(accounts, ({ many }) => ({
+  users: many(users),
+  grows: many(grows),
+  invitations: many(invitations),
+  activityLogs: many(activityLogs),
+  complianceIntegrations: many(complianceIntegrations),
+  trackAndTrace: many(trackAndTrace),
+  auditLogs: many(auditLogs),
+  discrepancyReports: many(discrepancyReports),
+  complianceSyncHistory: many(complianceSyncHistory),
+}));
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  account: one(accounts, {
+    fields: [users.accountId],
+    references: [accounts.id],
+  }),
   grows: many(grows),
   alerts: many(systemAlerts),
   complianceEvents: many(complianceEvents),
@@ -262,9 +347,26 @@ export const usersRelations = relations(users, ({ many }) => ({
   auditLogs: many(auditLogs),
   discrepancyReports: many(discrepancyReports),
   complianceSyncHistory: many(complianceSyncHistory),
+  invitedUsers: many(invitations, { relationName: "invitedBy" }),
+  activityLogs: many(activityLogs),
+}));
+
+export const invitationsRelations = relations(invitations, ({ one }) => ({
+  account: one(accounts, {
+    fields: [invitations.accountId],
+    references: [accounts.id],
+  }),
+  invitedBy: one(users, {
+    fields: [invitations.invitedBy],
+    references: [users.id],
+  }),
 }));
 
 export const growsRelations = relations(grows, ({ one, many }) => ({
+  account: one(accounts, {
+    fields: [grows.accountId],
+    references: [accounts.id],
+  }),
   user: one(users, {
     fields: [grows.userId],
     references: [users.id],
@@ -428,7 +530,30 @@ export const complianceSyncHistoryRelations = relations(complianceSyncHistory, (
 }));
 
 // Insert schemas
+// Multi-tenant Insert Schemas
+export const insertAccountSchema = createInsertSchema(accounts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertInvitationSchema = createInsertSchema(invitations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertSubscriptionPlanSchema = createInsertSchema(subscriptionPlans).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertActivityLogSchema = createInsertSchema(activityLogs).omit({
   id: true,
   createdAt: true,
 });
@@ -516,9 +641,21 @@ export const insertComplianceSyncHistorySchema = createInsertSchema(complianceSy
   createdAt: true,
 });
 
-// Types
+// Multi-tenant Types
+export type Account = typeof accounts.$inferSelect;
+export type InsertAccount = z.infer<typeof insertAccountSchema>;
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Invitation = typeof invitations.$inferSelect;
+export type InsertInvitation = z.infer<typeof insertInvitationSchema>;
+
+export type SubscriptionPlan = typeof subscriptionPlans.$inferSelect;
+export type InsertSubscriptionPlan = z.infer<typeof insertSubscriptionPlanSchema>;
+
+export type ActivityLog = typeof activityLogs.$inferSelect;
+export type InsertActivityLog = z.infer<typeof insertActivityLogSchema>;
 
 export type Grow = typeof grows.$inferSelect;
 export type InsertGrow = z.infer<typeof insertGrowSchema>;
