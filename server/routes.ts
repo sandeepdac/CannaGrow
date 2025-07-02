@@ -623,7 +623,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       let syncResult;
-      switch (integration.platform) {
+      switch (integration.provider) {
         case 'metrc':
           syncResult = await complianceService.syncWithMetrc(integration);
           break;
@@ -634,7 +634,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           syncResult = await complianceService.syncWithCanix(integration);
           break;
         default:
-          return res.status(400).json({ error: "Unsupported platform" });
+          return res.status(400).json({ error: "Unsupported provider" });
       }
 
       res.json(syncResult);

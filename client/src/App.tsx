@@ -12,6 +12,7 @@ import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import AIAssistant from "@/pages/ai-assistant";
 import KPIs from "@/pages/kpis";
+import Compliance from "@/pages/compliance";
 import NotFound from "@/pages/not-found";
 import Sidebar from "@/components/sidebar";
 
@@ -28,6 +29,7 @@ function Router() {
           <Route path="/plant-health" component={PlantHealth} />
           <Route path="/reports" component={Reports} />
           <Route path="/kpis" component={KPIs} />
+          <Route path="/compliance" component={Compliance} />
           <Route path="/settings" component={Settings} />
           <Route path="/ai-assistant" component={AIAssistant} />
           <Route component={NotFound} />

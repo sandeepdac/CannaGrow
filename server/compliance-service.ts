@@ -40,7 +40,7 @@ export class ComplianceIntegrationService {
             syncStatus: 'success'
           });
           recordsSynced++;
-        } catch (error) {
+        } catch (error: any) {
           errors.push({ item: item.Label, error: error.message });
         }
       }
