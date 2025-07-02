@@ -121,6 +121,7 @@ RESTful API endpoints organized by resource:
 - June 27, 2025: Implemented advanced AI features - dynamic grow plans, predictive issue detection, and strain-specific optimization
 - July 1, 2025: Enhanced RAG model with LLM-like intelligence - advanced environmental analytics, predictive facility insights, and intelligent fallback system for API quota management
 - July 2, 2025: Integrated DeepSeek AI to replace OpenAI for the RAG model - provides more cost-effective and reliable AI responses with higher rate limits and better cultivation-specific performance
+- July 2, 2025: Added comprehensive KPI dashboard with compliance metrics (Metrc matching, COA turnaround, regulatory delays), cultivation efficiency metrics (grams/sqft, grams/kWh, wet-to-dry loss, harvest timing, trimming efficiency), and financial analytics (cost per gram, gross margins, cost allocation breakdown)
 
 ## User Preferences
 
