@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, decimal, timestamp, boolean, json } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, serial, integer, decimal, timestamp, boolean, json, jsonb } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -704,3 +704,179 @@ export type InsertDiscrepancyReport = z.infer<typeof insertDiscrepancyReportSche
 
 export type ComplianceSyncHistory = typeof complianceSyncHistory.$inferSelect;
 export type InsertComplianceSyncHistory = z.infer<typeof insertComplianceSyncHistorySchema>;
+
+// Virtual Twin (Strain Replication) Tables
+export const virtualTwins = pgTable("virtual_twins", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  sourceGrowId: integer("source_grow_id").notNull().references(() => grows.id),
+  sourceHarvestId: integer("source_harvest_id").references(() => harvests.id),
+  
+  // Template metadata
+  name: text("name").notNull(),
+  description: text("description"),
+  strain: text("strain").notNull(),
+  tags: text("tags").array(),
+  
+  // Performance metrics from source batch
+  sourceYieldPerSqft: decimal("source_yield_per_sqft", { precision: 8, scale: 2 }),
+  sourceThcContent: decimal("source_thc_content", { precision: 5, scale: 2 }),
+  sourceCbdContent: decimal("source_cbd_content", { precision: 5, scale: 2 }),
+  sourceEnergyEfficiency: decimal("source_energy_efficiency", { precision: 8, scale: 2 }),
+  sourceCostPerGram: decimal("source_cost_per_gram", { precision: 8, scale: 2 }),
+  sourceCycleLength: integer("source_cycle_length"), // days
+  
+  // Environmental configuration template
+  environmentalConfig: json("environmental_config"),
+  lightingConfig: json("lighting_config"),
+  nutritionConfig: json("nutrition_config"),
+  
+  // Template status and usage
+  isActive: boolean("is_active").default(true),
+  usageCount: integer("usage_count").default(0),
+  avgReplicationYield: decimal("avg_replication_yield", { precision: 8, scale: 2 }),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const virtualTwinReplications = pgTable("virtual_twin_replications", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  virtualTwinId: integer("virtual_twin_id").notNull().references(() => virtualTwins.id),
+  targetGrowId: integer("target_grow_id").notNull().references(() => grows.id),
+  
+  // Replication metadata
+  name: text("name").notNull(),
+  status: text("status").default("planned"), // planned, active, completed, paused
+  
+  // Configuration adjustments made during replication
+  modifiedConfig: json("modified_config"),
+  adjustmentNotes: text("adjustment_notes"),
+  
+  // Predicted vs actual outcomes
+  predictedYield: decimal("predicted_yield", { precision: 8, scale: 2 }),
+  predictedThc: decimal("predicted_thc", { precision: 5, scale: 2 }),
+  predictedCostPerGram: decimal("predicted_cost_per_gram", { precision: 8, scale: 2 }),
+  
+  actualYield: decimal("actual_yield", { precision: 8, scale: 2 }),
+  actualThc: decimal("actual_thc", { precision: 5, scale: 2 }),
+  actualCostPerGram: decimal("actual_cost_per_gram", { precision: 8, scale: 2 }),
+  
+  // Performance comparison
+  yieldVariance: decimal("yield_variance", { precision: 5, scale: 2 }), // percentage
+  qualityScore: integer("quality_score"), // 1-10 scale
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+export const replicationSimulations = pgTable("replication_simulations", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  virtualTwinId: integer("virtual_twin_id").notNull().references(() => virtualTwins.id),
+  
+  // Simulation parameters
+  simulationName: text("simulation_name").notNull(),
+  targetRoomConfig: json("target_room_config"),
+  proposedModifications: json("proposed_modifications"),
+  
+  // AI predictions
+  predictedOutcomes: json("predicted_outcomes"),
+  riskFactors: json("risk_factors"),
+  confidenceScore: decimal("confidence_score", { precision: 3, scale: 2 }), // 0-1
+  
+  // Simulation results
+  estimatedYield: decimal("estimated_yield", { precision: 8, scale: 2 }),
+  estimatedQuality: integer("estimated_quality"), // 1-10 scale
+  estimatedCosts: decimal("estimated_costs", { precision: 10, scale: 2 }),
+  estimatedProfit: decimal("estimated_profit", { precision: 10, scale: 2 }),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations
+export const virtualTwinsRelations = relations(virtualTwins, ({ one, many }) => ({
+  account: one(accounts, {
+    fields: [virtualTwins.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [virtualTwins.userId],
+    references: [users.id],
+  }),
+  sourceGrow: one(grows, {
+    fields: [virtualTwins.sourceGrowId],
+    references: [grows.id],
+  }),
+  sourceHarvest: one(harvests, {
+    fields: [virtualTwins.sourceHarvestId],
+    references: [harvests.id],
+  }),
+  replications: many(virtualTwinReplications),
+  simulations: many(replicationSimulations),
+}));
+
+export const virtualTwinReplicationsRelations = relations(virtualTwinReplications, ({ one }) => ({
+  account: one(accounts, {
+    fields: [virtualTwinReplications.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [virtualTwinReplications.userId],
+    references: [users.id],
+  }),
+  virtualTwin: one(virtualTwins, {
+    fields: [virtualTwinReplications.virtualTwinId],
+    references: [virtualTwins.id],
+  }),
+  targetGrow: one(grows, {
+    fields: [virtualTwinReplications.targetGrowId],
+    references: [grows.id],
+  }),
+}));
+
+export const replicationSimulationsRelations = relations(replicationSimulations, ({ one }) => ({
+  account: one(accounts, {
+    fields: [replicationSimulations.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [replicationSimulations.userId],
+    references: [users.id],
+  }),
+  virtualTwin: one(virtualTwins, {
+    fields: [replicationSimulations.virtualTwinId],
+    references: [virtualTwins.id],
+  }),
+}));
+
+// Insert schemas
+export const insertVirtualTwinSchema = createInsertSchema(virtualTwins).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertVirtualTwinReplicationSchema = createInsertSchema(virtualTwinReplications).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertReplicationSimulationSchema = createInsertSchema(replicationSimulations).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type VirtualTwin = typeof virtualTwins.$inferSelect;
+export type InsertVirtualTwin = z.infer<typeof insertVirtualTwinSchema>;
+
+export type VirtualTwinReplication = typeof virtualTwinReplications.$inferSelect;
+export type InsertVirtualTwinReplication = z.infer<typeof insertVirtualTwinReplicationSchema>;
+
+export type ReplicationSimulation = typeof replicationSimulations.$inferSelect;
+export type InsertReplicationSimulation = z.infer<typeof insertReplicationSimulationSchema>;
