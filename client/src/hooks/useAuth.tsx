@@ -1,120 +1,88 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { createContext, useContext, ReactNode } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiRequest } from '@/lib/queryClient';
 
 interface User {
   id: number;
-  username: string;
   email: string;
+  username: string;
+  firstName?: string;
+  lastName?: string;
+  role?: string;
   accountId: number;
-  role: string;
 }
 
 interface AuthContextType {
   user: User | null;
-  isLoading: boolean;
-  login: (username: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
   isAuthenticated: boolean;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
   const queryClient = useQueryClient();
-
-  // Check if user is authenticated on app load
-  const { isLoading } = useQuery({
-    queryKey: ["/api/auth/user"],
-    queryFn: async () => {
-      try {
-        const response = await fetch("/api/auth/user", {
-          credentials: "include",
-        });
-        
-        if (!response.ok) {
-          setUser(null);
-          return null;
-        }
-        
-        const data = await response.json();
-        setUser(data.user);
-        return data.user;
-      } catch (error) {
-        setUser(null);
-        return null;
-      }
-    },
+  
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ['/api/auth/user'],
     retry: false,
+    refetchOnWindowFocus: false,
   });
 
   const loginMutation = useMutation({
-    mutationFn: async ({ username, password }: { username: string; password: string }) => {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ username, password }),
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || "Login failed");
-      }
-      
-      return response.json();
+    mutationFn: async ({ email, password }: { email: string; password: string }) => {
+      const response = await apiRequest('/api/auth/login', 'POST', { email, password });
+      return response;
     },
-    onSuccess: (data) => {
-      setUser(data.user);
-      queryClient.invalidateQueries();
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
     },
   });
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      const response = await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
-      
-      if (!response.ok) {
-        throw new Error("Logout failed");
-      }
-      
-      return response.json();
+      const response = await apiRequest('/api/auth/logout', 'POST', {});
+      return response;
     },
     onSuccess: () => {
-      setUser(null);
+      queryClient.setQueryData(['/api/auth/user'], null);
       queryClient.clear();
     },
   });
 
-  const login = async (username: string, password: string) => {
-    await loginMutation.mutateAsync({ username, password });
+  const login = async (email: string, password: string) => {
+    await loginMutation.mutateAsync({ email, password });
   };
 
   const logout = async () => {
     await logoutMutation.mutateAsync();
   };
 
-  const value = {
-    user,
+  const value: AuthContextType = {
+    user: (user as User) || null,
+    isAuthenticated: !!user && !error,
     isLoading,
     login,
     logout,
-    isAuthenticated: !!user,
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextType {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 }
