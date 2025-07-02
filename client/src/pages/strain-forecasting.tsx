@@ -127,67 +127,77 @@ export default function StrainForecasting() {
 
         {/* Prediction Overview Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Predicted Yield</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
+        <Card className="metric-card bg-gradient-to-br from-white to-green-50 border-green-200">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold text-gray-700">Predicted Yield</CardTitle>
+            <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+              <Target className="h-5 w-5 text-green-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{currentForecast.yieldPrediction.estimated}g</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="space-y-3">
+            <div className="text-3xl font-bold text-gray-900">{currentForecast.yieldPrediction.estimated}g</div>
+            <p className="text-sm text-gray-600">
               Range: {currentForecast.yieldPrediction.range[0]}-{currentForecast.yieldPrediction.range[1]}g
             </p>
-            <div className="mt-2">
-              <Progress value={currentForecast.yieldPrediction.confidence} className="h-2" />
-              <p className="text-xs text-muted-foreground mt-1">{currentForecast.yieldPrediction.confidence}% confidence</p>
+            <div className="space-y-2">
+              <Progress value={currentForecast.yieldPrediction.confidence} className="h-2 bg-gray-200" />
+              <p className="text-xs font-medium text-gray-500">{currentForecast.yieldPrediction.confidence}% confidence</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">THC Level</CardTitle>
-            <Leaf className="h-4 w-4 text-muted-foreground" />
+        <Card className="metric-card bg-gradient-to-br from-white to-purple-50 border-purple-200">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold text-gray-700">THC Level</CardTitle>
+            <div className="h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
+              <Leaf className="h-5 w-5 text-purple-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{currentForecast.thcPrediction.estimated}%</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="space-y-3">
+            <div className="text-3xl font-bold text-gray-900">{currentForecast.thcPrediction.estimated}%</div>
+            <p className="text-sm text-gray-600">
               Range: {currentForecast.thcPrediction.range[0]}-{currentForecast.thcPrediction.range[1]}%
             </p>
-            <div className="mt-2">
-              <Progress value={currentForecast.thcPrediction.confidence} className="h-2" />
-              <p className="text-xs text-muted-foreground mt-1">{currentForecast.thcPrediction.confidence}% confidence</p>
+            <div className="space-y-2">
+              <Progress value={currentForecast.thcPrediction.confidence} className="h-2 bg-gray-200" />
+              <p className="text-xs font-medium text-gray-500">{currentForecast.thcPrediction.confidence}% confidence</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">CBD Level</CardTitle>
-            <Award className="h-4 w-4 text-muted-foreground" />
+        <Card className="metric-card bg-gradient-to-br from-white to-blue-50 border-blue-200">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold text-gray-700">CBD Level</CardTitle>
+            <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
+              <Award className="h-5 w-5 text-blue-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{currentForecast.cbdPrediction.estimated}%</div>
-            <p className="text-xs text-muted-foreground">
+          <CardContent className="space-y-3">
+            <div className="text-3xl font-bold text-gray-900">{currentForecast.cbdPrediction.estimated}%</div>
+            <p className="text-sm text-gray-600">
               Range: {currentForecast.cbdPrediction.range[0]}-{currentForecast.cbdPrediction.range[1]}%
             </p>
-            <div className="mt-2">
-              <Progress value={currentForecast.cbdPrediction.confidence} className="h-2" />
-              <p className="text-xs text-muted-foreground mt-1">{currentForecast.cbdPrediction.confidence}% confidence</p>
+            <div className="space-y-2">
+              <Progress value={currentForecast.cbdPrediction.confidence} className="h-2 bg-gray-200" />
+              <p className="text-xs font-medium text-gray-500">{currentForecast.cbdPrediction.confidence}% confidence</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Harvest Window</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+        <Card className="metric-card bg-gradient-to-br from-white to-orange-50 border-orange-200">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+            <CardTitle className="text-sm font-semibold text-gray-700">Harvest Window</CardTitle>
+            <div className="h-10 w-10 rounded-full bg-orange-100 flex items-center justify-center">
+              <Clock className="h-5 w-5 text-orange-600" />
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{currentForecast.yieldPrediction.daysRemaining}</div>
-            <p className="text-xs text-muted-foreground">days remaining</p>
-            <p className="text-sm font-medium mt-2">{currentForecast.yieldPrediction.harvestDate}</p>
-            <p className="text-xs text-muted-foreground">Estimated harvest date</p>
+          <CardContent className="space-y-3">
+            <div className="text-3xl font-bold text-gray-900">{currentForecast.yieldPrediction.daysRemaining}</div>
+            <p className="text-sm text-gray-600">days remaining</p>
+            <div className="mt-3 p-3 bg-orange-50 rounded-lg border border-orange-100">
+              <p className="text-sm font-semibold text-orange-800">{currentForecast.yieldPrediction.harvestDate}</p>
+              <p className="text-xs text-orange-600">Estimated harvest date</p>
+            </div>
           </CardContent>
         </Card>
       </div>
