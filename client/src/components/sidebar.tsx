@@ -10,25 +10,66 @@ import {
   Sprout,
   Bot,
   TrendingUp,
-  Shield
+  Shield,
+  Brain,
+  Target,
+  AlertTriangle,
+  DollarSign,
+  CheckCircle,
+  ChevronDown,
+  ChevronRight
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
-const navigation = [
+const mainNavigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
   { name: "Environment", href: "/environment", icon: Thermometer },
   { name: "Lighting", href: "/lighting", icon: Lightbulb },
   { name: "Harvest Logs", href: "/harvest-logs", icon: ClipboardList },
   { name: "Plant Health", href: "/plant-health", icon: Leaf },
-  { name: "AI Assistant", href: "/ai-assistant", icon: Bot },
   { name: "KPIs", href: "/kpis", icon: TrendingUp },
   { name: "Compliance", href: "/compliance", icon: Shield },
   { name: "Reports", href: "/reports", icon: FileBarChart },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
+const aiFeatures = [
+  { name: "AI Assistant", href: "/ai-assistant", icon: Bot },
+  { name: "Strain Forecasting", href: "/ai/strain-forecasting", icon: Target },
+  { name: "Anomaly Detection", href: "/ai/anomaly-detection", icon: AlertTriangle },
+  { name: "Cost vs Yield Optimizer", href: "/ai/cost-yield-optimizer", icon: DollarSign },
+  { name: "Compliance Alert AI", href: "/ai/compliance-alerts", icon: CheckCircle },
+];
+
 export default function Sidebar() {
   const [location] = useLocation();
+  const [isAIExpanded, setIsAIExpanded] = useState(true);
+
+  // Check if any AI feature is currently active
+  const isAIFeatureActive = aiFeatures.some(item => location === item.href);
+
+  const renderNavItem = (item: { name: string; href: string; icon: any }, isSubItem = false) => {
+    const Icon = item.icon;
+    const isActive = location === item.href;
+    
+    return (
+      <Link
+        key={item.name}
+        href={item.href}
+        className={cn(
+          "flex items-center px-3 py-2 text-sm font-medium rounded-md group",
+          isSubItem && "ml-4",
+          isActive
+            ? "text-white bg-cannabis-500"
+            : "text-gray-600 hover:bg-gray-100"
+        )}
+      >
+        <Icon className="mr-3 h-4 w-4" />
+        {item.name}
+      </Link>
+    );
+  };
 
   return (
     <nav className="w-64 bg-white shadow-lg border-r border-gray-200 flex flex-col">
@@ -39,27 +80,37 @@ export default function Sidebar() {
         </div>
       </div>
       
-      <div className="flex-1 px-4 py-6 space-y-1">
-        {navigation.map((item) => {
-          const Icon = item.icon;
-          const isActive = location === item.href;
+      <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+        {/* Main navigation */}
+        {mainNavigation.map((item) => renderNavItem(item))}
+        
+        {/* AI Features Section */}
+        <div className="pt-2">
+          <button
+            onClick={() => setIsAIExpanded(!isAIExpanded)}
+            className={cn(
+              "flex items-center w-full px-3 py-2 text-sm font-medium rounded-md group",
+              isAIFeatureActive
+                ? "text-white bg-cannabis-500"
+                : "text-gray-600 hover:bg-gray-100"
+            )}
+          >
+            <Brain className="mr-3 h-4 w-4" />
+            <span className="flex-1 text-left">AI Features</span>
+            {isAIExpanded ? (
+              <ChevronDown className="h-4 w-4" />
+            ) : (
+              <ChevronRight className="h-4 w-4" />
+            )}
+          </button>
           
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={cn(
-                "flex items-center px-3 py-2 text-sm font-medium rounded-md group",
-                isActive
-                  ? "text-white bg-cannabis-500"
-                  : "text-gray-600 hover:bg-gray-100"
-              )}
-            >
-              <Icon className="mr-3 h-4 w-4" />
-              {item.name}
-            </Link>
-          );
-        })}
+          {/* AI Sub-items */}
+          {isAIExpanded && (
+            <div className="mt-1 space-y-1">
+              {aiFeatures.map((item) => renderNavItem(item, true))}
+            </div>
+          )}
+        </div>
       </div>
       
       <div className="border-t border-gray-200 p-4">
