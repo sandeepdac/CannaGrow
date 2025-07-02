@@ -1,5 +1,5 @@
 import { db } from "../server/db";
-import { accounts, users, grows } from "@shared/schema";
+import { accounts, users, grows } from "../shared/schema";
 import { eq } from "drizzle-orm";
 
 async function migrateToMultiTenant() {
@@ -45,17 +45,15 @@ async function migrateToMultiTenant() {
   }
 }
 
-// Run migration if called directly
-if (require.main === module) {
-  migrateToMultiTenant()
-    .then(() => {
-      console.log("Migration completed successfully!");
-      process.exit(0);
-    })
-    .catch((error) => {
-      console.error("Migration failed:", error);
-      process.exit(1);
-    });
-}
+// Run migration immediately
+migrateToMultiTenant()
+  .then(() => {
+    console.log("Migration completed successfully!");
+    process.exit(0);
+  })
+  .catch((error) => {
+    console.error("Migration failed:", error);
+    process.exit(1);
+  });
 
 export { migrateToMultiTenant };

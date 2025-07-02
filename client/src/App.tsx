@@ -10,6 +10,7 @@ import HarvestLogs from "@/pages/harvest-logs";
 import PlantHealth from "@/pages/plant-health";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
+import AccountSettings from "@/pages/account-settings";
 import AIAssistant from "@/pages/ai-assistant";
 import KPIs from "@/pages/kpis";
 import Compliance from "@/pages/compliance";
@@ -35,6 +36,7 @@ function Router() {
           <Route path="/kpis" component={KPIs} />
           <Route path="/compliance" component={Compliance} />
           <Route path="/settings" component={Settings} />
+          <Route path="/account" component={AccountSettings} />
           <Route path="/ai-assistant" component={AIAssistant} />
           <Route path="/ai/strain-forecasting" component={StrainForecasting} />
           <Route path="/ai/anomaly-detection" component={AnomalyDetection} />

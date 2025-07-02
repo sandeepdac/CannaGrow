@@ -7,6 +7,7 @@ import {
   Leaf, 
   FileBarChart, 
   Settings,
+  Building2,
   Sprout,
   Bot,
   TrendingUp,
@@ -31,6 +32,7 @@ const mainNavigation = [
   { name: "KPIs", href: "/kpis", icon: TrendingUp },
   { name: "Compliance", href: "/compliance", icon: Shield },
   { name: "Reports", href: "/reports", icon: FileBarChart },
+  { name: "Account", href: "/account", icon: Building2 },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
