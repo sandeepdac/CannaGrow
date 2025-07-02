@@ -69,7 +69,14 @@ function AppContent() {
   }
 
   if (!isAuthenticated) {
-    return <Login onLoginSuccess={() => {}} />;
+    return (
+      <Switch>
+        <Route path="/signup" component={Signup} />
+        <Route>
+          <Login onLoginSuccess={() => {}} />
+        </Route>
+      </Switch>
+    );
   }
 
   return <AuthenticatedApp />;

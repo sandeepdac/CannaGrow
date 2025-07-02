@@ -50,16 +50,13 @@ export default function Signup() {
 
   const signupMutation = useMutation({
     mutationFn: async (data: SignupFormData) => {
-      return await apiRequest("/api/auth/signup", {
-        method: "POST",
-        body: JSON.stringify({
-          email: data.email,
-          password: data.password,
-          firstName: data.firstName,
-          lastName: data.lastName,
-          username: data.username,
-          accountName: data.accountName || undefined,
-        }),
+      return await apiRequest("/api/auth/signup", "POST", {
+        email: data.email,
+        password: data.password,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        username: data.username,
+        accountName: data.accountName || undefined,
       });
     },
     onSuccess: (data) => {
