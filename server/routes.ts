@@ -1,4 +1,4 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import session from "express-session";
 import { storage } from "./storage";
@@ -10,11 +10,24 @@ import { virtualTwinService } from "./virtual-twin-service";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { z } from "zod";
+import { db } from "./db";
+import { and, eq, desc, asc, isNotNull } from "drizzle-orm";
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    id: number;
+    accountId: number;
+    role?: string;
+  };
+}
 import { 
   insertGrowSchema, insertEnvironmentalReadingSchema, insertHarvestSchema,
   insertLightingScheduleSchema, insertPlantObservationSchema, insertSystemAlertSchema,
   insertComplianceIntegrationSchema, insertTrackAndTraceSchema, insertDiscrepancyReportSchema,
-  insertAuditLogSchema, insertComplianceSyncHistorySchema
+  insertAuditLogSchema, insertComplianceSyncHistorySchema, cureRooms, cureBatches,
+  cureEnvironmentProfiles, cureEnvironmentReadings, cureQualityTests, harvests,
+  insertCureRoomSchema, insertCureBatchSchema, insertCureEnvironmentProfileSchema,
+  insertCureEnvironmentReadingSchema, insertCureQualityTestSchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -1355,6 +1368,242 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Photosynthesis dashboard error:", error);
       res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Cure Room Management Routes
+  app.get('/api/cure-rooms', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const rooms = await db.select().from(cureRooms)
+        .where(and(
+          eq(cureRooms.accountId, req.user.accountId),
+          eq(cureRooms.isActive, true)
+        ))
+        .orderBy(desc(cureRooms.createdAt));
+      res.json(rooms);
+    } catch (error) {
+      console.error('Error fetching cure rooms:', error);
+      res.status(500).json({ error: 'Failed to fetch cure rooms' });
+    }
+  });
+
+  app.post('/api/cure-rooms', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertCureRoomSchema.parse({
+        ...req.body,
+        userId: req.user.id,
+        accountId: req.user.accountId
+      });
+      
+      const [newRoom] = await db.insert(cureRooms)
+        .values(validatedData)
+        .returning();
+      
+      res.status(201).json(newRoom);
+    } catch (error) {
+      console.error('Error creating cure room:', error);
+      res.status(500).json({ error: 'Failed to create cure room' });
+    }
+  });
+
+  app.get('/api/cure-batches', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batches = await db.select({
+        id: cureBatches.id,
+        strain: cureBatches.strain,
+        batchName: cureBatches.batchName,
+        initialWeight: cureBatches.initialWeight,
+        currentWeight: cureBatches.currentWeight,
+        targetMoisture: cureBatches.targetMoisture,
+        cureStage: cureBatches.cureStage,
+        startDate: cureBatches.startDate,
+        expectedEndDate: cureBatches.expectedEndDate,
+        actualEndDate: cureBatches.actualEndDate,
+        qualityScore: cureBatches.qualityScore,
+        notes: cureBatches.notes,
+        cureRoomName: cureRooms.name,
+        harvestStrain: harvests.strain,
+      })
+      .from(cureBatches)
+      .leftJoin(cureRooms, eq(cureBatches.cureRoomId, cureRooms.id))
+      .leftJoin(harvests, eq(cureBatches.harvestId, harvests.id))
+      .where(eq(cureBatches.accountId, req.user.accountId))
+      .orderBy(desc(cureBatches.createdAt));
+      
+      res.json(batches);
+    } catch (error) {
+      console.error('Error fetching cure batches:', error);
+      res.status(500).json({ error: 'Failed to fetch cure batches' });
+    }
+  });
+
+  app.post('/api/cure-batches', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertCureBatchSchema.parse({
+        ...req.body,
+        userId: req.user.id,
+        accountId: req.user.accountId
+      });
+      
+      const [newBatch] = await db.insert(cureBatches)
+        .values(validatedData)
+        .returning();
+      
+      res.status(201).json(newBatch);
+    } catch (error) {
+      console.error('Error creating cure batch:', error);
+      res.status(500).json({ error: 'Failed to create cure batch' });
+    }
+  });
+
+  app.get('/api/cure-environment-profiles', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const profiles = await db.select().from(cureEnvironmentProfiles)
+        .where(eq(cureEnvironmentProfiles.accountId, req.user.accountId))
+        .orderBy(desc(cureEnvironmentProfiles.isDefault), desc(cureEnvironmentProfiles.createdAt));
+      
+      res.json(profiles);
+    } catch (error) {
+      console.error('Error fetching cure environment profiles:', error);
+      res.status(500).json({ error: 'Failed to fetch cure environment profiles' });
+    }
+  });
+
+  app.post('/api/cure-environment-profiles', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertCureEnvironmentProfileSchema.parse({
+        ...req.body,
+        userId: req.user.id,
+        accountId: req.user.accountId
+      });
+      
+      const [newProfile] = await db.insert(cureEnvironmentProfiles)
+        .values(validatedData)
+        .returning();
+      
+      res.status(201).json(newProfile);
+    } catch (error) {
+      console.error('Error creating cure environment profile:', error);
+      res.status(500).json({ error: 'Failed to create cure environment profile' });
+    }
+  });
+
+  app.get('/api/cure-environment-readings/:batchId', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batchId = parseInt(req.params.batchId);
+      const readings = await db.select().from(cureEnvironmentReadings)
+        .where(and(
+          eq(cureEnvironmentReadings.cureBatchId, batchId),
+          eq(cureEnvironmentReadings.accountId, req.user.accountId)
+        ))
+        .orderBy(desc(cureEnvironmentReadings.timestamp));
+      
+      res.json(readings);
+    } catch (error) {
+      console.error('Error fetching cure environment readings:', error);
+      res.status(500).json({ error: 'Failed to fetch cure environment readings' });
+    }
+  });
+
+  app.post('/api/cure-environment-readings', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertCureEnvironmentReadingSchema.parse({
+        ...req.body,
+        userId: req.user.id,
+        accountId: req.user.accountId
+      });
+      
+      const [newReading] = await db.insert(cureEnvironmentReadings)
+        .values(validatedData)
+        .returning();
+      
+      res.status(201).json(newReading);
+    } catch (error) {
+      console.error('Error creating cure environment reading:', error);
+      res.status(500).json({ error: 'Failed to create cure environment reading' });
+    }
+  });
+
+  app.get('/api/cure-quality-tests/:batchId', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batchId = parseInt(req.params.batchId);
+      const tests = await db.select().from(cureQualityTests)
+        .where(and(
+          eq(cureQualityTests.cureBatchId, batchId),
+          eq(cureQualityTests.accountId, req.user.accountId)
+        ))
+        .orderBy(desc(cureQualityTests.testDate));
+      
+      res.json(tests);
+    } catch (error) {
+      console.error('Error fetching cure quality tests:', error);
+      res.status(500).json({ error: 'Failed to fetch cure quality tests' });
+    }
+  });
+
+  app.post('/api/cure-quality-tests', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertCureQualityTestSchema.parse({
+        ...req.body,
+        userId: req.user.id,
+        accountId: req.user.accountId
+      });
+      
+      const [newTest] = await db.insert(cureQualityTests)
+        .values(validatedData)
+        .returning();
+      
+      res.status(201).json(newTest);
+    } catch (error) {
+      console.error('Error creating cure quality test:', error);
+      res.status(500).json({ error: 'Failed to create cure quality test' });
+    }
+  });
+
+  // Cure Room Analytics
+  app.get('/api/cure-analytics/moisture-trends/:batchId', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batchId = parseInt(req.params.batchId);
+      const readings = await db.select({
+        timestamp: cureEnvironmentReadings.timestamp,
+        estimatedMoisture: cureEnvironmentReadings.estimatedMoisture,
+        weightReading: cureEnvironmentReadings.weightReading,
+        temperature: cureEnvironmentReadings.temperature,
+        humidity: cureEnvironmentReadings.humidity,
+      }).from(cureEnvironmentReadings)
+        .where(and(
+          eq(cureEnvironmentReadings.cureBatchId, batchId),
+          eq(cureEnvironmentReadings.accountId, req.user.accountId)
+        ))
+        .orderBy(asc(cureEnvironmentReadings.timestamp));
+      
+      res.json(readings);
+    } catch (error) {
+      console.error('Error fetching moisture trends:', error);
+      res.status(500).json({ error: 'Failed to fetch moisture trends' });
+    }
+  });
+
+  app.get('/api/cure-analytics/quality-scores', requireAccountAccess, async (req: AuthenticatedRequest, res) => {
+    try {
+      const scores = await db.select({
+        batchName: cureBatches.batchName,
+        strain: cureBatches.strain,
+        qualityScore: cureBatches.qualityScore,
+        cureStage: cureBatches.cureStage,
+        startDate: cureBatches.startDate,
+        actualEndDate: cureBatches.actualEndDate,
+      }).from(cureBatches)
+        .where(and(
+          eq(cureBatches.accountId, req.user.accountId),
+          isNotNull(cureBatches.qualityScore)
+        ))
+        .orderBy(desc(cureBatches.createdAt));
+      
+      res.json(scores);
+    } catch (error) {
+      console.error('Error fetching quality scores:', error);
+      res.status(500).json({ error: 'Failed to fetch quality scores' });
     }
   });
 
