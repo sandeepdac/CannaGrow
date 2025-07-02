@@ -964,6 +964,103 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Virtual Twin Routes
+  
+  // Get all virtual twins
+  app.get("/api/virtual-twins", async (req, res) => {
+    try {
+      const twins = await virtualTwinService.getVirtualTwins(mockAccountId);
+      res.json(twins);
+    } catch (error: any) {
+      console.error("Virtual twins fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get successful grows for creating virtual twins
+  app.get("/api/grows/successful", async (req, res) => {
+    try {
+      const grows = await virtualTwinService.getSuccessfulGrows(mockAccountId);
+      res.json(grows);
+    } catch (error: any) {
+      console.error("Successful grows fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create virtual twin
+  app.post("/api/virtual-twins", async (req, res) => {
+    try {
+      const data = {
+        sourceGrowId: parseInt(req.body.sourceGrowId),
+        name: req.body.name,
+        description: req.body.description,
+        tags: req.body.tags || [],
+      };
+      
+      const twin = await virtualTwinService.createVirtualTwin(mockAccountId, mockUserId, data);
+      res.json(twin);
+    } catch (error: any) {
+      console.error("Virtual twin creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get simulations for a virtual twin
+  app.get("/api/virtual-twins/:id/simulations", async (req, res) => {
+    try {
+      const simulations = await virtualTwinService.getSimulations(
+        mockAccountId,
+        parseInt(req.params.id)
+      );
+      res.json(simulations);
+    } catch (error: any) {
+      console.error("Simulations fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Run simulation
+  app.post("/api/virtual-twins/:id/simulate", async (req, res) => {
+    try {
+      const data = {
+        simulationName: req.body.simulationName,
+        targetRoom: req.body.targetRoom,
+        modifications: req.body.modifications,
+      };
+      
+      const simulation = await virtualTwinService.runSimulation(
+        mockAccountId,
+        mockUserId,
+        parseInt(req.params.id),
+        data
+      );
+      res.json(simulation);
+    } catch (error: any) {
+      console.error("Simulation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create replication from virtual twin
+  app.post("/api/virtual-twins/:id/replicate", async (req, res) => {
+    try {
+      const data = {
+        virtualTwinId: parseInt(req.params.id),
+        targetGrowId: parseInt(req.body.targetGrowId),
+        name: req.body.name,
+        modifiedConfig: req.body.modifiedConfig,
+        adjustmentNotes: req.body.adjustmentNotes,
+      };
+      
+      const replication = await virtualTwinService.createReplication(mockAccountId, mockUserId, data);
+      res.json(replication);
+    } catch (error: any) {
+      console.error("Replication creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

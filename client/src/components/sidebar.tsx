@@ -19,7 +19,8 @@ import {
   CheckCircle,
   ChevronDown,
   ChevronRight,
-  LogOut
+  LogOut,
+  Copy
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -41,6 +42,7 @@ const mainNavigation = [
 
 const aiFeatures = [
   { name: "AI Assistant", href: "/ai-assistant", icon: Bot },
+  { name: "Virtual Twin Replication", href: "/virtual-twins", icon: Copy },
   { name: "Strain Forecasting", href: "/ai/strain-forecasting", icon: Target },
   { name: "Anomaly Detection", href: "/ai/anomaly-detection", icon: AlertTriangle },
   { name: "Cost vs Yield Optimizer", href: "/ai/cost-yield-optimizer", icon: DollarSign },
