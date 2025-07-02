@@ -2,9 +2,12 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { aiAssistant } from "./ai-assistant";
+import { complianceService } from "./compliance-service";
 import { 
   insertGrowSchema, insertEnvironmentalReadingSchema, insertHarvestSchema,
-  insertLightingScheduleSchema, insertPlantObservationSchema, insertSystemAlertSchema
+  insertLightingScheduleSchema, insertPlantObservationSchema, insertSystemAlertSchema,
+  insertComplianceIntegrationSchema, insertTrackAndTraceSchema, insertDiscrepancyReportSchema,
+  insertAuditLogSchema, insertComplianceSyncHistorySchema
 } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -540,6 +543,322 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(financial);
     } catch (error: any) {
       console.error("Batch financial creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Compliance Integration Routes
+  
+  // Get all compliance integrations for user
+  app.get("/api/compliance/integrations", async (req, res) => {
+    try {
+      const integrations = await storage.getComplianceIntegrations(mockUserId);
+      res.json(integrations);
+    } catch (error: any) {
+      console.error("Compliance integrations fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get specific compliance integration
+  app.get("/api/compliance/integrations/:id", async (req, res) => {
+    try {
+      const integration = await storage.getComplianceIntegration(parseInt(req.params.id));
+      if (!integration) {
+        return res.status(404).json({ error: "Integration not found" });
+      }
+      res.json(integration);
+    } catch (error: any) {
+      console.error("Compliance integration fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create new compliance integration
+  app.post("/api/compliance/integrations", async (req, res) => {
+    try {
+      const validatedData = insertComplianceIntegrationSchema.parse({
+        ...req.body,
+        userId: mockUserId
+      });
+      const integration = await storage.createComplianceIntegration(validatedData);
+      res.json(integration);
+    } catch (error: any) {
+      console.error("Compliance integration creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update compliance integration
+  app.put("/api/compliance/integrations/:id", async (req, res) => {
+    try {
+      const integration = await storage.updateComplianceIntegration(
+        parseInt(req.params.id),
+        req.body
+      );
+      res.json(integration);
+    } catch (error: any) {
+      console.error("Compliance integration update error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete compliance integration
+  app.delete("/api/compliance/integrations/:id", async (req, res) => {
+    try {
+      await storage.deleteComplianceIntegration(parseInt(req.params.id));
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Compliance integration deletion error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Sync with external compliance system
+  app.post("/api/compliance/integrations/:id/sync", async (req, res) => {
+    try {
+      const integration = await storage.getComplianceIntegration(parseInt(req.params.id));
+      if (!integration) {
+        return res.status(404).json({ error: "Integration not found" });
+      }
+
+      let syncResult;
+      switch (integration.platform) {
+        case 'metrc':
+          syncResult = await complianceService.syncWithMetrc(integration);
+          break;
+        case 'biotrack':
+          syncResult = await complianceService.syncWithBioTrack(integration);
+          break;
+        case 'canix':
+          syncResult = await complianceService.syncWithCanix(integration);
+          break;
+        default:
+          return res.status(400).json({ error: "Unsupported platform" });
+      }
+
+      res.json(syncResult);
+    } catch (error: any) {
+      console.error("Compliance sync error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Track and Trace Routes
+  
+  // Get track and trace records
+  app.get("/api/compliance/track-and-trace", async (req, res) => {
+    try {
+      const { integrationId, limit } = req.query;
+      let records;
+      
+      if (integrationId) {
+        records = await storage.getTrackAndTraceByIntegration(
+          parseInt(integrationId as string),
+          limit ? parseInt(limit as string) : undefined
+        );
+      } else {
+        records = await storage.getTrackAndTrace(
+          mockUserId,
+          limit ? parseInt(limit as string) : undefined
+        );
+      }
+      
+      res.json(records);
+    } catch (error: any) {
+      console.error("Track and trace fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get track and trace by tag number
+  app.get("/api/compliance/track-and-trace/tag/:tagNumber", async (req, res) => {
+    try {
+      const record = await storage.getTrackAndTraceByTag(req.params.tagNumber);
+      if (!record) {
+        return res.status(404).json({ error: "Tag not found" });
+      }
+      res.json(record);
+    } catch (error: any) {
+      console.error("Track and trace tag lookup error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create track and trace record
+  app.post("/api/compliance/track-and-trace", async (req, res) => {
+    try {
+      const validatedData = insertTrackAndTraceSchema.parse({
+        ...req.body,
+        userId: mockUserId
+      });
+      const record = await storage.createTrackAndTrace(validatedData);
+      res.json(record);
+    } catch (error: any) {
+      console.error("Track and trace creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update track and trace record
+  app.put("/api/compliance/track-and-trace/:id", async (req, res) => {
+    try {
+      const record = await storage.updateTrackAndTrace(
+        parseInt(req.params.id),
+        req.body
+      );
+      res.json(record);
+    } catch (error: any) {
+      console.error("Track and trace update error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Audit Log Routes
+  
+  // Get audit logs
+  app.get("/api/compliance/audit-logs", async (req, res) => {
+    try {
+      const { entityType, limit } = req.query;
+      const logs = await storage.getAuditLogs(
+        mockUserId,
+        entityType as string,
+        limit ? parseInt(limit as string) : undefined
+      );
+      res.json(logs);
+    } catch (error: any) {
+      console.error("Audit logs fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create audit log
+  app.post("/api/compliance/audit-logs", async (req, res) => {
+    try {
+      const validatedData = insertAuditLogSchema.parse({
+        ...req.body,
+        userId: mockUserId
+      });
+      const log = await storage.createAuditLog(validatedData);
+      res.json(log);
+    } catch (error: any) {
+      console.error("Audit log creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Discrepancy Reports Routes
+  
+  // Get discrepancy reports
+  app.get("/api/compliance/discrepancy-reports", async (req, res) => {
+    try {
+      const { status, limit } = req.query;
+      const reports = await storage.getDiscrepancyReports(
+        mockUserId,
+        status as string,
+        limit ? parseInt(limit as string) : undefined
+      );
+      res.json(reports);
+    } catch (error: any) {
+      console.error("Discrepancy reports fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create discrepancy report
+  app.post("/api/compliance/discrepancy-reports", async (req, res) => {
+    try {
+      const validatedData = insertDiscrepancyReportSchema.parse({
+        ...req.body,
+        userId: mockUserId
+      });
+      const report = await storage.createDiscrepancyReport(validatedData);
+      res.json(report);
+    } catch (error: any) {
+      console.error("Discrepancy report creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update discrepancy report
+  app.put("/api/compliance/discrepancy-reports/:id", async (req, res) => {
+    try {
+      const report = await storage.updateDiscrepancyReport(
+        parseInt(req.params.id),
+        req.body
+      );
+      res.json(report);
+    } catch (error: any) {
+      console.error("Discrepancy report update error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Detect discrepancies
+  app.post("/api/compliance/detect-discrepancies", async (req, res) => {
+    try {
+      const reports = await complianceService.detectDiscrepancies(mockUserId);
+      res.json(reports);
+    } catch (error: any) {
+      console.error("Discrepancy detection error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Compliance Sync History Routes
+  
+  // Get sync history
+  app.get("/api/compliance/sync-history", async (req, res) => {
+    try {
+      const { integrationId, limit } = req.query;
+      const history = await storage.getComplianceSyncHistory(
+        mockUserId,
+        integrationId ? parseInt(integrationId as string) : undefined,
+        limit ? parseInt(limit as string) : undefined
+      );
+      res.json(history);
+    } catch (error: any) {
+      console.error("Sync history fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create sync history record
+  app.post("/api/compliance/sync-history", async (req, res) => {
+    try {
+      const validatedData = insertComplianceSyncHistorySchema.parse({
+        ...req.body,
+        userId: mockUserId
+      });
+      const history = await storage.createComplianceSyncHistory(validatedData);
+      res.json(history);
+    } catch (error: any) {
+      console.error("Sync history creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Update sync history record
+  app.put("/api/compliance/sync-history/:id", async (req, res) => {
+    try {
+      const history = await storage.updateComplianceSyncHistory(
+        parseInt(req.params.id),
+        req.body
+      );
+      res.json(history);
+    } catch (error: any) {
+      console.error("Sync history update error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Check sync status for integration
+  app.get("/api/compliance/integrations/:id/status", async (req, res) => {
+    try {
+      const status = await complianceService.checkSyncStatus(parseInt(req.params.id));
+      res.json(status);
+    } catch (error: any) {
+      console.error("Sync status check error:", error);
       res.status(500).json({ error: error.message });
     }
   });

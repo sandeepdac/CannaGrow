@@ -1,13 +1,17 @@
 import { 
   users, grows, environmentalReadings, harvests, lightingSchedules, plantObservations, systemAlerts,
   complianceEvents, coaTests, cultivationMetrics, cultivationCosts, batchFinancials,
+  complianceIntegrations, trackAndTrace, auditLogs, discrepancyReports, complianceSyncHistory,
   type User, type InsertUser, type Grow, type InsertGrow, 
   type EnvironmentalReading, type InsertEnvironmentalReading,
   type Harvest, type InsertHarvest, type LightingSchedule, type InsertLightingSchedule,
   type PlantObservation, type InsertPlantObservation,
   type SystemAlert, type InsertSystemAlert, type ComplianceEvent, type InsertComplianceEvent,
   type CoaTest, type InsertCoaTest, type CultivationMetric, type InsertCultivationMetric,
-  type CultivationCost, type InsertCultivationCost, type BatchFinancial, type InsertBatchFinancial
+  type CultivationCost, type InsertCultivationCost, type BatchFinancial, type InsertBatchFinancial,
+  type ComplianceIntegration, type InsertComplianceIntegration, type TrackAndTrace, type InsertTrackAndTrace,
+  type AuditLog, type InsertAuditLog, type DiscrepancyReport, type InsertDiscrepancyReport,
+  type ComplianceSyncHistory, type InsertComplianceSyncHistory
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and } from "drizzle-orm";
@@ -78,6 +82,34 @@ export interface IStorage {
   getBatchFinancialsByHarvest(harvestId: number): Promise<BatchFinancial | undefined>;
   createBatchFinancial(financial: InsertBatchFinancial): Promise<BatchFinancial>;
   updateBatchFinancial(id: number, financial: Partial<InsertBatchFinancial>): Promise<BatchFinancial>;
+
+  // Compliance Integrations
+  getComplianceIntegrations(userId: number): Promise<ComplianceIntegration[]>;
+  getComplianceIntegration(id: number): Promise<ComplianceIntegration | undefined>;
+  createComplianceIntegration(integration: InsertComplianceIntegration): Promise<ComplianceIntegration>;
+  updateComplianceIntegration(id: number, integration: Partial<InsertComplianceIntegration>): Promise<ComplianceIntegration>;
+  deleteComplianceIntegration(id: number): Promise<void>;
+
+  // Track and Trace
+  getTrackAndTrace(userId: number, limit?: number): Promise<TrackAndTrace[]>;
+  getTrackAndTraceByIntegration(integrationId: number, limit?: number): Promise<TrackAndTrace[]>;
+  getTrackAndTraceByTag(tagNumber: string): Promise<TrackAndTrace | undefined>;
+  createTrackAndTrace(record: InsertTrackAndTrace): Promise<TrackAndTrace>;
+  updateTrackAndTrace(id: number, record: Partial<InsertTrackAndTrace>): Promise<TrackAndTrace>;
+
+  // Audit Logs
+  getAuditLogs(userId: number, entityType?: string, limit?: number): Promise<AuditLog[]>;
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+
+  // Discrepancy Reports
+  getDiscrepancyReports(userId: number, status?: string, limit?: number): Promise<DiscrepancyReport[]>;
+  createDiscrepancyReport(report: InsertDiscrepancyReport): Promise<DiscrepancyReport>;
+  updateDiscrepancyReport(id: number, report: Partial<InsertDiscrepancyReport>): Promise<DiscrepancyReport>;
+
+  // Compliance Sync History
+  getComplianceSyncHistory(userId: number, integrationId?: number, limit?: number): Promise<ComplianceSyncHistory[]>;
+  createComplianceSyncHistory(history: InsertComplianceSyncHistory): Promise<ComplianceSyncHistory>;
+  updateComplianceSyncHistory(id: number, history: Partial<InsertComplianceSyncHistory>): Promise<ComplianceSyncHistory>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -485,6 +517,189 @@ export class DatabaseStorage implements IStorage {
       .where(eq(batchFinancials.id, id))
       .returning();
     return updatedFinancial;
+  }
+
+  // Compliance Integrations
+  async getComplianceIntegrations(userId: number): Promise<ComplianceIntegration[]> {
+    return await db
+      .select()
+      .from(complianceIntegrations)
+      .where(eq(complianceIntegrations.userId, userId))
+      .orderBy(desc(complianceIntegrations.createdAt));
+  }
+
+  async getComplianceIntegration(id: number): Promise<ComplianceIntegration | undefined> {
+    const [integration] = await db
+      .select()
+      .from(complianceIntegrations)
+      .where(eq(complianceIntegrations.id, id));
+    return integration || undefined;
+  }
+
+  async createComplianceIntegration(integration: InsertComplianceIntegration): Promise<ComplianceIntegration> {
+    const [newIntegration] = await db
+      .insert(complianceIntegrations)
+      .values(integration)
+      .returning();
+    return newIntegration;
+  }
+
+  async updateComplianceIntegration(id: number, integration: Partial<InsertComplianceIntegration>): Promise<ComplianceIntegration> {
+    const [updatedIntegration] = await db
+      .update(complianceIntegrations)
+      .set({ ...integration, updatedAt: new Date() })
+      .where(eq(complianceIntegrations.id, id))
+      .returning();
+    return updatedIntegration;
+  }
+
+  async deleteComplianceIntegration(id: number): Promise<void> {
+    await db
+      .delete(complianceIntegrations)
+      .where(eq(complianceIntegrations.id, id));
+  }
+
+  // Track and Trace
+  async getTrackAndTrace(userId: number, limit: number = 100): Promise<TrackAndTrace[]> {
+    return await db
+      .select()
+      .from(trackAndTrace)
+      .where(eq(trackAndTrace.userId, userId))
+      .orderBy(desc(trackAndTrace.updatedAt))
+      .limit(limit);
+  }
+
+  async getTrackAndTraceByIntegration(integrationId: number, limit: number = 100): Promise<TrackAndTrace[]> {
+    return await db
+      .select()
+      .from(trackAndTrace)
+      .where(eq(trackAndTrace.integrationId, integrationId))
+      .orderBy(desc(trackAndTrace.updatedAt))
+      .limit(limit);
+  }
+
+  async getTrackAndTraceByTag(tagNumber: string): Promise<TrackAndTrace | undefined> {
+    const [record] = await db
+      .select()
+      .from(trackAndTrace)
+      .where(eq(trackAndTrace.tagNumber, tagNumber));
+    return record || undefined;
+  }
+
+  async createTrackAndTrace(record: InsertTrackAndTrace): Promise<TrackAndTrace> {
+    const [newRecord] = await db
+      .insert(trackAndTrace)
+      .values(record)
+      .returning();
+    return newRecord;
+  }
+
+  async updateTrackAndTrace(id: number, record: Partial<InsertTrackAndTrace>): Promise<TrackAndTrace> {
+    const [updatedRecord] = await db
+      .update(trackAndTrace)
+      .set({ ...record, updatedAt: new Date() })
+      .where(eq(trackAndTrace.id, id))
+      .returning();
+    return updatedRecord;
+  }
+
+  // Audit Logs
+  async getAuditLogs(userId: number, entityType?: string, limit: number = 100): Promise<AuditLog[]> {
+    if (entityType) {
+      return await db
+        .select()
+        .from(auditLogs)
+        .where(and(eq(auditLogs.userId, userId), eq(auditLogs.entityType, entityType)))
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(limit);
+    }
+    
+    return await db
+      .select()
+      .from(auditLogs)
+      .where(eq(auditLogs.userId, userId))
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(limit);
+  }
+
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const [newLog] = await db
+      .insert(auditLogs)
+      .values(log)
+      .returning();
+    return newLog;
+  }
+
+  // Discrepancy Reports
+  async getDiscrepancyReports(userId: number, status?: string, limit: number = 50): Promise<DiscrepancyReport[]> {
+    if (status) {
+      return await db
+        .select()
+        .from(discrepancyReports)
+        .where(and(eq(discrepancyReports.userId, userId), eq(discrepancyReports.status, status)))
+        .orderBy(desc(discrepancyReports.createdAt))
+        .limit(limit);
+    }
+    
+    return await db
+      .select()
+      .from(discrepancyReports)
+      .where(eq(discrepancyReports.userId, userId))
+      .orderBy(desc(discrepancyReports.createdAt))
+      .limit(limit);
+  }
+
+  async createDiscrepancyReport(report: InsertDiscrepancyReport): Promise<DiscrepancyReport> {
+    const [newReport] = await db
+      .insert(discrepancyReports)
+      .values(report)
+      .returning();
+    return newReport;
+  }
+
+  async updateDiscrepancyReport(id: number, report: Partial<InsertDiscrepancyReport>): Promise<DiscrepancyReport> {
+    const [updatedReport] = await db
+      .update(discrepancyReports)
+      .set({ ...report, updatedAt: new Date() })
+      .where(eq(discrepancyReports.id, id))
+      .returning();
+    return updatedReport;
+  }
+
+  // Compliance Sync History
+  async getComplianceSyncHistory(userId: number, integrationId?: number, limit: number = 50): Promise<ComplianceSyncHistory[]> {
+    if (integrationId) {
+      return await db
+        .select()
+        .from(complianceSyncHistory)
+        .where(and(eq(complianceSyncHistory.userId, userId), eq(complianceSyncHistory.integrationId, integrationId)))
+        .orderBy(desc(complianceSyncHistory.createdAt))
+        .limit(limit);
+    }
+    
+    return await db
+      .select()
+      .from(complianceSyncHistory)
+      .where(eq(complianceSyncHistory.userId, userId))
+      .orderBy(desc(complianceSyncHistory.createdAt))
+      .limit(limit);
+  }
+
+  async createComplianceSyncHistory(history: InsertComplianceSyncHistory): Promise<ComplianceSyncHistory> {
+    const [newHistory] = await db
+      .insert(complianceSyncHistory)
+      .values(history)
+      .returning();
+    return newHistory;
+  }
+
+  async updateComplianceSyncHistory(id: number, history: Partial<InsertComplianceSyncHistory>): Promise<ComplianceSyncHistory> {
+    const [updatedHistory] = await db
+      .update(complianceSyncHistory)
+      .set(history)
+      .where(eq(complianceSyncHistory.id, id))
+      .returning();
+    return updatedHistory;
   }
 }
 
