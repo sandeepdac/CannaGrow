@@ -1144,6 +1144,152 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Photosynthesis Monitoring Routes
+  
+  // Get PAR readings
+  app.get("/api/photosynthesis/par-readings", async (req, res) => {
+    try {
+      const { roomId, growId, limit } = req.query;
+      const readings = await storage.getParReadings(
+        mockUserId,
+        roomId as string,
+        growId ? parseInt(growId as string) : undefined,
+        limit ? parseInt(limit as string) : 100
+      );
+      res.json(readings);
+    } catch (error: any) {
+      console.error("PAR readings fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Record PAR reading
+  app.post("/api/photosynthesis/par-readings", async (req, res) => {
+    try {
+      const reading = await storage.createParReading(mockUserId, {
+        accountId: mockAccountId,
+        userId: mockUserId,
+        growId: parseInt(req.body.growId),
+        roomId: req.body.roomId,
+        zone: req.body.zone,
+        parValue: req.body.parValue,
+        lightIntensity: req.body.lightIntensity,
+        distance: req.body.distance,
+      });
+      res.json(reading);
+    } catch (error: any) {
+      console.error("PAR reading creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get DLI calculations
+  app.get("/api/photosynthesis/dli-calculations", async (req, res) => {
+    try {
+      const { roomId, growId, days } = req.query;
+      const calculations = await storage.getDliCalculations(
+        mockUserId,
+        roomId as string,
+        growId ? parseInt(growId as string) : undefined,
+        days ? parseInt(days as string) : 7
+      );
+      res.json(calculations);
+    } catch (error: any) {
+      console.error("DLI calculations fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Calculate DLI for a specific day
+  app.post("/api/photosynthesis/dli-calculations", async (req, res) => {
+    try {
+      const calculation = await storage.createDliCalculation(mockUserId, {
+        accountId: mockAccountId,
+        userId: mockUserId,
+        growId: parseInt(req.body.growId),
+        roomId: req.body.roomId,
+        date: new Date(req.body.date),
+        dliValue: req.body.dliValue,
+        photoperiod: req.body.photoperiod,
+        avgPar: req.body.avgPar,
+        strainOptimalDli: req.body.strainOptimalDli,
+        efficiency: req.body.efficiency,
+      });
+      res.json(calculation);
+    } catch (error: any) {
+      console.error("DLI calculation creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get PES metrics
+  app.get("/api/photosynthesis/pes-metrics", async (req, res) => {
+    try {
+      const { growId, hours } = req.query;
+      const metrics = await storage.getPhotosynthesisMetrics(
+        mockUserId,
+        growId ? parseInt(growId as string) : undefined,
+        hours ? parseInt(hours as string) : 24
+      );
+      res.json(metrics);
+    } catch (error: any) {
+      console.error("PES metrics fetch error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Record PES metrics
+  app.post("/api/photosynthesis/pes-metrics", async (req, res) => {
+    try {
+      const metric = await storage.createPhotosynthesisMetric(mockUserId, {
+        accountId: mockAccountId,
+        userId: mockUserId,
+        growId: parseInt(req.body.growId),
+        pesScore: req.body.pesScore,
+        parConsistency: req.body.parConsistency,
+        vpdAlignment: req.body.vpdAlignment,
+        co2Availability: req.body.co2Availability,
+        leafTemperature: req.body.leafTemperature,
+        leafTempOptimal: req.body.leafTempOptimal,
+        notes: req.body.notes,
+      });
+      res.json(metric);
+    } catch (error: any) {
+      console.error("PES metric creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get photosynthesis dashboard summary
+  app.get("/api/photosynthesis/dashboard", async (req, res) => {
+    try {
+      const summary = {
+        currentPes: 92.5,
+        avgPar: 650,
+        dailyDli: 37.2,
+        leafTemp: 24.8,
+        pesStatus: "excellent",
+        alerts: [
+          {
+            type: "warning",
+            message: "VPD slightly high in Room B",
+            severity: "medium",
+            timestamp: new Date(),
+          }
+        ],
+        recommendations: [
+          "Reduce temperature by 2°C in Room B to optimize VPD",
+          "Consider increasing CO₂ levels during peak light hours",
+          "Monitor lower canopy PAR levels for light penetration",
+        ]
+      };
+      res.json(summary);
+    } catch (error: any) {
+      console.error("Photosynthesis dashboard error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

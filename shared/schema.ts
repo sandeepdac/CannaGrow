@@ -933,3 +933,121 @@ export type InsertVirtualTwinReplication = z.infer<typeof insertVirtualTwinRepli
 
 export type ReplicationSimulation = typeof replicationSimulations.$inferSelect;
 export type InsertReplicationSimulation = z.infer<typeof insertReplicationSimulationSchema>;
+
+// Photosynthesis Monitoring Tables
+export const parReadings = pgTable("par_readings", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").notNull().references(() => grows.id),
+  roomId: text("room_id").notNull(),
+  zone: text("zone").notNull(), // 'canopy-top', 'canopy-middle', 'canopy-bottom'
+  parValue: decimal("par_value", { precision: 8, scale: 2 }).notNull(), // μmol/m²/s
+  lightIntensity: decimal("light_intensity", { precision: 5, scale: 2 }), // percentage
+  distance: decimal("distance", { precision: 5, scale: 1 }), // cm from light source
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const dliCalculations = pgTable("dli_calculations", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").notNull().references(() => grows.id),
+  roomId: text("room_id").notNull(),
+  date: timestamp("date").notNull(),
+  dliValue: decimal("dli_value", { precision: 6, scale: 2 }).notNull(), // mol/m²/day
+  photoperiod: decimal("photoperiod", { precision: 4, scale: 2 }).notNull(), // hours
+  avgPar: decimal("avg_par", { precision: 8, scale: 2 }).notNull(), // average PAR for the day
+  strainOptimalDli: decimal("strain_optimal_dli", { precision: 6, scale: 2 }), // strain-specific optimal DLI
+  efficiency: decimal("efficiency", { precision: 5, scale: 2 }), // percentage of optimal
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const photosynthesisMetrics = pgTable("photosynthesis_metrics", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").notNull().references(() => grows.id),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+  pesScore: decimal("pes_score", { precision: 5, scale: 2 }).notNull(), // Photosynthesis Efficiency Score (0-100)
+  parConsistency: decimal("par_consistency", { precision: 5, scale: 2 }).notNull(), // 0-100
+  vpdAlignment: decimal("vpd_alignment", { precision: 5, scale: 2 }).notNull(), // 0-100
+  co2Availability: decimal("co2_availability", { precision: 5, scale: 2 }).notNull(), // 0-100
+  leafTemperature: decimal("leaf_temperature", { precision: 5, scale: 2 }).notNull(), // celsius
+  leafTempOptimal: boolean("leaf_temp_optimal").notNull().default(false),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations for photosynthesis tables
+export const parReadingsRelations = relations(parReadings, ({ one }) => ({
+  account: one(accounts, {
+    fields: [parReadings.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [parReadings.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [parReadings.growId],
+    references: [grows.id],
+  }),
+}));
+
+export const dliCalculationsRelations = relations(dliCalculations, ({ one }) => ({
+  account: one(accounts, {
+    fields: [dliCalculations.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [dliCalculations.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [dliCalculations.growId],
+    references: [grows.id],
+  }),
+}));
+
+export const photosynthesisMetricsRelations = relations(photosynthesisMetrics, ({ one }) => ({
+  account: one(accounts, {
+    fields: [photosynthesisMetrics.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [photosynthesisMetrics.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [photosynthesisMetrics.growId],
+    references: [grows.id],
+  }),
+}));
+
+// Insert schemas
+export const insertParReadingSchema = createInsertSchema(parReadings).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertDliCalculationSchema = createInsertSchema(dliCalculations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertPhotosynthesisMetricSchema = createInsertSchema(photosynthesisMetrics).omit({
+  id: true,
+  createdAt: true,
+});
+
+// Types
+export type ParReading = typeof parReadings.$inferSelect;
+export type InsertParReading = z.infer<typeof insertParReadingSchema>;
+
+export type DliCalculation = typeof dliCalculations.$inferSelect;
+export type InsertDliCalculation = z.infer<typeof insertDliCalculationSchema>;
+
+export type PhotosynthesisMetric = typeof photosynthesisMetrics.$inferSelect;
+export type InsertPhotosynthesisMetric = z.infer<typeof insertPhotosynthesisMetricSchema>;
