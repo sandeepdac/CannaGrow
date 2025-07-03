@@ -10,7 +10,7 @@ import Dashboard from "@/pages/dashboard";
 import Environment from "@/pages/environment";
 import Lighting from "@/pages/lighting";
 import Harvest from "@/pages/harvest";
-import PlantHealth from "@/pages/plant-health";
+import Plants from "@/pages/plants";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import AccountSettings from "@/pages/account-settings";
@@ -38,7 +38,7 @@ function AuthenticatedApp() {
           <Route path="/environment" component={Environment} />
           <Route path="/lighting" component={Lighting} />
           <Route path="/harvest" component={Harvest} />
-          <Route path="/plant-health" component={PlantHealth} />
+          <Route path="/plants" component={Plants} />
           <Route path="/reports" component={Reports} />
           <Route path="/kpis" component={KPIs} />
           <Route path="/compliance" component={Compliance} />
