@@ -1479,3 +1479,112 @@ export type InsertConversation = z.infer<typeof insertConversationSchema>;
 
 export type ConversationMessage = typeof conversationMessages.$inferSelect;
 export type InsertConversationMessage = z.infer<typeof insertConversationMessageSchema>;
+
+// IoT Device Integration Tables
+export const iotDevices = pgTable("iot_devices", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  accountId: integer("account_id").references(() => accounts.id),
+  growId: integer("grow_id").references(() => grows.id),
+  deviceName: varchar("device_name", { length: 255 }).notNull(),
+  brand: varchar("brand", { length: 100 }).notNull(),
+  model: varchar("model", { length: 100 }),
+  serialNumber: varchar("serial_number", { length: 100 }),
+  deviceType: varchar("device_type", { length: 50 }).notNull(),
+  location: varchar("location", { length: 100 }),
+  connectionType: varchar("connection_type", { length: 50 }).notNull(),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  macAddress: varchar("mac_address", { length: 17 }),
+  apiEndpoint: varchar("api_endpoint", { length: 500 }),
+  authToken: varchar("auth_token", { length: 500 }),
+  connectionStatus: varchar("connection_status", { length: 20 }).default("offline"),
+  lastSeen: timestamp("last_seen"),
+  firmwareVersion: varchar("firmware_version", { length: 50 }),
+  configurationJson: jsonb("configuration_json"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const iotSensorReadings = pgTable("iot_sensor_readings", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => iotDevices.id),
+  userId: integer("user_id").references(() => users.id),
+  accountId: integer("account_id").references(() => accounts.id),
+  growId: integer("grow_id").references(() => grows.id),
+  timestamp: timestamp("timestamp").defaultNow(),
+  sensorType: varchar("sensor_type", { length: 50 }).notNull(),
+  value: decimal("value", { precision: 10, scale: 3 }).notNull(),
+  unit: varchar("unit", { length: 20 }).notNull(),
+  location: varchar("location", { length: 100 }),
+  calibrationOffset: decimal("calibration_offset", { precision: 6, scale: 3 }).default("0"),
+  qualityScore: decimal("quality_score", { precision: 3, scale: 2 }).default("1.0"),
+  alertTriggered: boolean("alert_triggered").default(false),
+  rawData: jsonb("raw_data"),
+});
+
+export const iotDeviceAlerts = pgTable("iot_device_alerts", {
+  id: serial("id").primaryKey(),
+  deviceId: integer("device_id").references(() => iotDevices.id),
+  userId: integer("user_id").references(() => users.id),
+  accountId: integer("account_id").references(() => accounts.id),
+  alertType: varchar("alert_type", { length: 50 }).notNull(),
+  severity: varchar("severity", { length: 20 }).notNull(),
+  message: text("message").notNull(),
+  isResolved: boolean("is_resolved").default(false),
+  resolvedAt: timestamp("resolved_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const iotIntegrationConfigs = pgTable("iot_integration_configs", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  accountId: integer("account_id").references(() => accounts.id),
+  brand: varchar("brand", { length: 100 }).notNull(),
+  apiKey: varchar("api_key", { length: 500 }),
+  apiSecret: varchar("api_secret", { length: 500 }),
+  baseUrl: varchar("base_url", { length: 500 }),
+  webhookUrl: varchar("webhook_url", { length: 500 }),
+  pollingInterval: integer("polling_interval").default(60),
+  isEnabled: boolean("is_enabled").default(true),
+  lastSync: timestamp("last_sync"),
+  syncErrors: integer("sync_errors").default(0),
+  configurationJson: jsonb("configuration_json"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// IoT Insert Schemas
+export const insertIotDeviceSchema = createInsertSchema(iotDevices).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertIotSensorReadingSchema = createInsertSchema(iotSensorReadings).omit({
+  id: true,
+});
+
+export const insertIotDeviceAlertSchema = createInsertSchema(iotDeviceAlerts).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertIotIntegrationConfigSchema = createInsertSchema(iotIntegrationConfigs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// IoT Types
+export type IotDevice = typeof iotDevices.$inferSelect;
+export type InsertIotDevice = z.infer<typeof insertIotDeviceSchema>;
+
+export type IotSensorReading = typeof iotSensorReadings.$inferSelect;
+export type InsertIotSensorReading = z.infer<typeof insertIotSensorReadingSchema>;
+
+export type IotDeviceAlert = typeof iotDeviceAlerts.$inferSelect;
+export type InsertIotDeviceAlert = z.infer<typeof insertIotDeviceAlertSchema>;
+
+export type IotIntegrationConfig = typeof iotIntegrationConfigs.$inferSelect;
+export type InsertIotIntegrationConfig = z.infer<typeof insertIotIntegrationConfigSchema>;

@@ -24,6 +24,7 @@ import ComplianceAlerts from "@/pages/compliance-alerts";
 import VirtualTwins from "@/pages/virtual-twins";
 import Photosynthesis from "@/pages/photosynthesis";
 import CureRoomManagement from "@/pages/cure-room-management";
+import IoTIntegration from "@/pages/iot-integration";
 import NotFound from "@/pages/not-found";
 import Signup from "@/pages/signup";
 import Sidebar from "@/components/sidebar";
@@ -52,6 +53,7 @@ function AuthenticatedApp() {
           <Route path="/virtual-twins" component={VirtualTwins} />
           <Route path="/photosynthesis" component={Photosynthesis} />
           <Route path="/cure-room-management" component={CureRoomManagement} />
+          <Route path="/iot-integration" component={IoTIntegration} />
           <Route component={NotFound} />
         </Switch>
       </main>

@@ -4,6 +4,7 @@ import session from "express-session";
 import { storage } from "./storage";
 import { aiAssistant } from "./ai-assistant";
 import { complianceService } from "./compliance-service";
+import { iotService } from "./iot-service";
 import accountRoutes, { requirePermission } from "./account-routes";
 import { accountService } from "./account-service";
 import { virtualTwinService } from "./virtual-twin-service";
@@ -1814,6 +1815,90 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error('Error fetching quality scores:', error);
       res.status(500).json({ error: 'Failed to fetch quality scores' });
+    }
+  });
+
+  // IoT Device Management Endpoints
+  app.get("/api/iot/devices", requireAuth, async (req: any, res) => {
+    try {
+      const { user } = req;
+      const devices = await iotService.getDevices(user.id, user.accountId);
+      res.json(devices);
+    } catch (error) {
+      console.error("Error fetching IoT devices:", error);
+      res.status(500).json({ message: "Failed to fetch devices" });
+    }
+  });
+
+  app.post("/api/iot/devices", requireAuth, async (req: any, res) => {
+    try {
+      const { user } = req;
+      const device = await iotService.registerDevice(user.id, user.accountId, req.body);
+      res.status(201).json(device);
+    } catch (error) {
+      console.error("Error registering IoT device:", error);
+      res.status(500).json({ message: "Failed to register device" });
+    }
+  });
+
+  app.get("/api/iot/discover/:brand", requireAuth, async (req: any, res) => {
+    try {
+      const { brand } = req.params;
+      const devices = await iotService.discoverDevices(brand);
+      res.json(devices);
+    } catch (error) {
+      console.error("Error discovering devices:", error);
+      res.status(500).json({ message: "Failed to discover devices" });
+    }
+  });
+
+  app.get("/api/iot/readings", requireAuth, async (req: any, res) => {
+    try {
+      const { user } = req;
+      const { deviceId, limit } = req.query;
+      const readings = await iotService.getRecentReadings(
+        user.id, 
+        user.accountId, 
+        deviceId ? parseInt(deviceId) : undefined,
+        limit ? parseInt(limit) : undefined
+      );
+      res.json(readings);
+    } catch (error) {
+      console.error("Error fetching sensor readings:", error);
+      res.status(500).json({ message: "Failed to fetch readings" });
+    }
+  });
+
+  app.post("/api/iot/readings", requireAuth, async (req: any, res) => {
+    try {
+      const { user } = req;
+      const reading = await iotService.recordSensorReading(user.id, user.accountId, req.body);
+      res.status(201).json(reading);
+    } catch (error) {
+      console.error("Error recording sensor reading:", error);
+      res.status(500).json({ message: "Failed to record reading" });
+    }
+  });
+
+  app.get("/api/iot/alerts", requireAuth, async (req: any, res) => {
+    try {
+      const { user } = req;
+      const alerts = await iotService.getActiveAlerts(user.id, user.accountId);
+      res.json(alerts);
+    } catch (error) {
+      console.error("Error fetching IoT alerts:", error);
+      res.status(500).json({ message: "Failed to fetch alerts" });
+    }
+  });
+
+  app.post("/api/iot/generate-sample", requireAuth, async (req: any, res) => {
+    try {
+      const { deviceId, sensorType } = req.body;
+      const sampleReading = await iotService.generateSampleReading(deviceId, sensorType);
+      res.json(sampleReading);
+    } catch (error) {
+      console.error("Error generating sample reading:", error);
+      res.status(500).json({ message: "Failed to generate sample reading" });
     }
   });
 

@@ -22,7 +22,8 @@ import {
   LogOut,
   Copy,
   Sun,
-  Wind
+  Wind,
+  Wifi
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -32,6 +33,7 @@ import { Button } from "@/components/ui/button";
 const mainNavigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
   { name: "Rooms & Environment", href: "/environment", icon: Thermometer },
+  { name: "IoT Integration", href: "/iot-integration", icon: Wifi },
   { name: "Lighting", href: "/lighting", icon: Lightbulb },
   { name: "Photosynthesis", href: "/photosynthesis", icon: Sun },
   { name: "Cure Room Management", href: "/cure-room-management", icon: Wind },
