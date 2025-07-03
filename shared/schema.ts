@@ -142,6 +142,119 @@ export const environmentalReadings = pgTable("environmental_readings", {
   timestamp: timestamp("timestamp").defaultNow(),
 });
 
+// Enhanced harvest tracking for plant batches
+export const harvestBatches = pgTable("harvest_batches", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  userId: integer("user_id").notNull(),
+  growId: integer("grow_id").notNull(),
+  batchNumber: text("batch_number").notNull(),
+  strain: text("strain").notNull(),
+  plantCount: integer("plant_count").notNull(),
+  harvestDate: timestamp("harvest_date").notNull(),
+  room: text("room").notNull(),
+  section: text("section"),
+  wetWeight: decimal("wet_weight", { precision: 8, scale: 2 }),
+  dryWeight: decimal("dry_weight", { precision: 8, scale: 2 }),
+  trimmedWeight: decimal("trimmed_weight", { precision: 8, scale: 2 }),
+  usableWeight: decimal("usable_weight", { precision: 8, scale: 2 }),
+  wasteWeight: decimal("waste_weight", { precision: 8, scale: 2 }),
+  moistureContent: decimal("moisture_content", { precision: 4, scale: 1 }),
+  quality: text("quality"), // Premium, Good, Fair, Poor
+  thcContent: decimal("thc_content", { precision: 4, scale: 2 }),
+  cbdContent: decimal("cbd_content", { precision: 4, scale: 2 }),
+  terpeneProfile: json("terpene_profile"),
+  notes: text("notes"),
+  harvestTechnician: text("harvest_technician"),
+  status: text("status").default("active"), // active, completed, archived
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Individual plant tracking within batches
+export const harvestPlants = pgTable("harvest_plants", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  userId: integer("user_id").notNull(),
+  batchId: integer("batch_id").notNull().references(() => harvestBatches.id),
+  plantId: text("plant_id").notNull(), // METRC tag or internal ID
+  plantPosition: text("plant_position"), // Location in grow room
+  wetWeight: decimal("wet_weight", { precision: 6, scale: 2 }),
+  dryWeight: decimal("dry_weight", { precision: 6, scale: 2 }),
+  trimmedWeight: decimal("trimmed_weight", { precision: 6, scale: 2 }),
+  wasteWeight: decimal("waste_weight", { precision: 6, scale: 2 }),
+  heightCm: decimal("height_cm", { precision: 5, scale: 1 }),
+  budDensity: text("bud_density"), // Light, Medium, Dense
+  trichomeColor: text("trichome_color"), // Clear, Cloudy, Amber
+  qualityGrade: text("quality_grade"), // A+, A, B+, B, C
+  defects: text("defects").array(), // Array of defect types
+  notes: text("notes"),
+  harvestDate: timestamp("harvest_date").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Performance metrics for harvest analysis
+export const harvestMetrics = pgTable("harvest_metrics", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  userId: integer("user_id").notNull(),
+  batchId: integer("batch_id").notNull().references(() => harvestBatches.id),
+  yieldPerSqft: decimal("yield_per_sqft", { precision: 6, scale: 2 }),
+  yieldPerWatt: decimal("yield_per_watt", { precision: 6, scale: 3 }),
+  costPerGram: decimal("cost_per_gram", { precision: 6, scale: 2 }),
+  dryingTime: integer("drying_time"), // days
+  dryingLoss: decimal("drying_loss", { precision: 4, scale: 1 }), // percentage
+  trimLoss: decimal("trim_loss", { precision: 4, scale: 1 }), // percentage
+  totalLoss: decimal("total_loss", { precision: 4, scale: 1 }), // percentage
+  energyUsed: decimal("energy_used", { precision: 8, scale: 2 }), // kWh
+  waterUsed: decimal("water_used", { precision: 8, scale: 2 }), // liters
+  laborHours: decimal("labor_hours", { precision: 6, scale: 1 }),
+  calculatedAt: timestamp("calculated_at").defaultNow(),
+});
+
+// Base Point Temperature (BPT) tracking
+export const bptReadings = pgTable("bpt_readings", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  userId: integer("user_id").notNull(),
+  batchId: integer("batch_id").notNull().references(() => harvestBatches.id),
+  plantId: integer("plant_id").references(() => harvestPlants.id),
+  readingDate: timestamp("reading_date").notNull(),
+  airTemperature: decimal("air_temperature", { precision: 4, scale: 1 }),
+  leafTemperature: decimal("leaf_temperature", { precision: 4, scale: 1 }),
+  vaporPressureDeficit: decimal("vapor_pressure_deficit", { precision: 4, scale: 2 }),
+  bptValue: decimal("bpt_value", { precision: 4, scale: 1 }), // Calculated BPT
+  lightIntensity: integer("light_intensity"), // PPFD
+  humidity: decimal("humidity", { precision: 4, scale: 1 }),
+  co2Level: integer("co2_level"),
+  stressLevel: text("stress_level"), // Low, Medium, High
+  growthStage: text("growth_stage"), // Vegetative, Early Flower, Mid Flower, Late Flower
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Input tracking for cultivation inputs chart
+export const cultivationInputs = pgTable("cultivation_inputs", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull(),
+  userId: integer("user_id").notNull(),
+  batchId: integer("batch_id").notNull().references(() => harvestBatches.id),
+  inputDate: timestamp("input_date").notNull(),
+  inputType: text("input_type").notNull(), // nutrients, water, electricity, labor, etc.
+  inputName: text("input_name").notNull(),
+  quantity: decimal("quantity", { precision: 8, scale: 2 }),
+  unit: text("unit"), // liters, kg, hours, kWh, etc.
+  cost: decimal("cost", { precision: 8, scale: 2 }),
+  supplier: text("supplier"),
+  applicationMethod: text("application_method"),
+  concentration: decimal("concentration", { precision: 6, scale: 2 }),
+  phLevel: decimal("ph_level", { precision: 3, scale: 1 }),
+  ecLevel: decimal("ec_level", { precision: 4, scale: 2 }),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Legacy harvests table for backward compatibility
 export const harvests = pgTable("harvests", {
   id: serial("id").primaryKey(),
   growId: integer("grow_id").notNull(),
@@ -613,6 +726,33 @@ export const insertHarvestSchema = createInsertSchema(harvests).omit({
   createdAt: true,
 });
 
+// Enhanced harvest schemas
+export const insertHarvestBatchSchema = createInsertSchema(harvestBatches).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertHarvestPlantSchema = createInsertSchema(harvestPlants).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertHarvestMetricSchema = createInsertSchema(harvestMetrics).omit({
+  id: true,
+  calculatedAt: true,
+});
+
+export const insertBptReadingSchema = createInsertSchema(bptReadings).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCultivationInputSchema = createInsertSchema(cultivationInputs).omit({
+  id: true,
+  createdAt: true,
+});
+
 export const insertLightingScheduleSchema = createInsertSchema(lightingSchedules).omit({
   id: true,
   createdAt: true,
@@ -723,6 +863,22 @@ export type InsertEnvironmentalReading = z.infer<typeof insertEnvironmentalReadi
 
 export type Harvest = typeof harvests.$inferSelect;
 export type InsertHarvest = z.infer<typeof insertHarvestSchema>;
+
+// Enhanced harvest types
+export type HarvestBatch = typeof harvestBatches.$inferSelect;
+export type InsertHarvestBatch = z.infer<typeof insertHarvestBatchSchema>;
+
+export type HarvestPlant = typeof harvestPlants.$inferSelect;
+export type InsertHarvestPlant = z.infer<typeof insertHarvestPlantSchema>;
+
+export type HarvestMetric = typeof harvestMetrics.$inferSelect;
+export type InsertHarvestMetric = z.infer<typeof insertHarvestMetricSchema>;
+
+export type BptReading = typeof bptReadings.$inferSelect;
+export type InsertBptReading = z.infer<typeof insertBptReadingSchema>;
+
+export type CultivationInput = typeof cultivationInputs.$inferSelect;
+export type InsertCultivationInput = z.infer<typeof insertCultivationInputSchema>;
 
 export type LightingSchedule = typeof lightingSchedules.$inferSelect;
 export type InsertLightingSchedule = z.infer<typeof insertLightingScheduleSchema>;

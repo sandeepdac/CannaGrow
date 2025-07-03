@@ -35,7 +35,7 @@ const mainNavigation = [
   { name: "Lighting", href: "/lighting", icon: Lightbulb },
   { name: "Photosynthesis", href: "/photosynthesis", icon: Sun },
   { name: "Cure Room Management", href: "/cure-room-management", icon: Wind },
-  { name: "Harvest Logs", href: "/harvest-logs", icon: ClipboardList },
+  { name: "Harvest", href: "/harvest", icon: ClipboardList },
   { name: "Plant Health", href: "/plant-health", icon: Leaf },
   { name: "KPIs", href: "/kpis", icon: TrendingUp },
   { name: "Compliance", href: "/compliance", icon: Shield },

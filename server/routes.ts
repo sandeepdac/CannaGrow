@@ -27,8 +27,13 @@ import {
   insertAuditLogSchema, insertComplianceSyncHistorySchema, cureRooms, cureBatches,
   cureEnvironmentProfiles, cureEnvironmentReadings, cureQualityTests, harvests,
   insertCureRoomSchema, insertCureBatchSchema, insertCureEnvironmentProfileSchema,
-  insertCureEnvironmentReadingSchema, insertCureQualityTestSchema
+  insertCureEnvironmentReadingSchema, insertCureQualityTestSchema,
+  // Enhanced harvest imports
+  harvestBatches, harvestPlants, harvestMetrics, bptReadings, cultivationInputs,
+  insertHarvestBatchSchema, insertHarvestPlantSchema, insertHarvestMetricSchema,
+  insertBptReadingSchema, insertCultivationInputSchema
 } from "@shared/schema";
+import * as schema from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Configure session middleware
@@ -271,7 +276,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Harvests
+  // Legacy Harvests
   app.get("/api/harvests", async (req, res) => {
     try {
       const harvests = await storage.getHarvests(mockUserId);
@@ -288,6 +293,201 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(harvest);
     } catch (error) {
       res.status(400).json({ error: "Invalid harvest data" });
+    }
+  });
+
+  // Enhanced Harvest Batches
+  app.get("/api/harvest-batches", requireAuth, async (req: any, res) => {
+    try {
+      const batches = await db.select()
+        .from(harvestBatches)
+        .where(eq(harvestBatches.accountId, req.user.accountId))
+        .orderBy(desc(harvestBatches.harvestDate));
+      res.json(batches);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch harvest batches" });
+    }
+  });
+
+  app.get("/api/harvest-batches/:id", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batchId = parseInt(req.params.id);
+      const [batch] = await db.select()
+        .from(schema.harvestBatches)
+        .where(and(
+          eq(schema.harvestBatches.id, batchId),
+          eq(schema.harvestBatches.accountId, req.user.accountId)
+        ));
+      if (!batch) {
+        return res.status(404).json({ error: "Harvest batch not found" });
+      }
+      res.json(batch);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch harvest batch" });
+    }
+  });
+
+  app.post("/api/harvest-batches", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const batchData = {
+        ...req.body,
+        accountId: req.user.accountId,
+        userId: req.user.id
+      };
+      const validatedData = schema.insertHarvestBatchSchema.parse(batchData);
+      const [batch] = await db.insert(schema.harvestBatches)
+        .values(validatedData)
+        .returning();
+      res.json(batch);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid harvest batch data" });
+    }
+  });
+
+  // Harvest Plants
+  app.get("/api/harvest-plants", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { batchId } = req.query;
+      let query = db.select()
+        .from(schema.harvestPlants)
+        .where(eq(schema.harvestPlants.accountId, req.user.accountId));
+      
+      if (batchId) {
+        query = query.where(eq(schema.harvestPlants.batchId, parseInt(batchId as string)));
+      }
+      
+      const plants = await query.orderBy(desc(schema.harvestPlants.harvestDate));
+      res.json(plants);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch harvest plants" });
+    }
+  });
+
+  app.post("/api/harvest-plants", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const plantData = {
+        ...req.body,
+        accountId: req.user.accountId,
+        userId: req.user.id
+      };
+      const validatedData = schema.insertHarvestPlantSchema.parse(plantData);
+      const [plant] = await db.insert(schema.harvestPlants)
+        .values(validatedData)
+        .returning();
+      res.json(plant);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid harvest plant data" });
+    }
+  });
+
+  // BPT Readings
+  app.get("/api/bpt-readings", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { batchId, plantId } = req.query;
+      let query = db.select()
+        .from(schema.bptReadings)
+        .where(eq(schema.bptReadings.accountId, req.user.accountId));
+      
+      if (batchId) {
+        query = query.where(eq(schema.bptReadings.batchId, parseInt(batchId as string)));
+      }
+      if (plantId) {
+        query = query.where(eq(schema.bptReadings.plantId, parseInt(plantId as string)));
+      }
+      
+      const readings = await query.orderBy(desc(schema.bptReadings.readingDate));
+      res.json(readings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch BPT readings" });
+    }
+  });
+
+  app.post("/api/bpt-readings", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const readingData = {
+        ...req.body,
+        accountId: req.user.accountId,
+        userId: req.user.id
+      };
+      const validatedData = schema.insertBptReadingSchema.parse(readingData);
+      const [reading] = await db.insert(schema.bptReadings)
+        .values(validatedData)
+        .returning();
+      res.json(reading);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid BPT reading data" });
+    }
+  });
+
+  // Cultivation Inputs
+  app.get("/api/cultivation-inputs", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { batchId } = req.query;
+      let query = db.select()
+        .from(schema.cultivationInputs)
+        .where(eq(schema.cultivationInputs.accountId, req.user.accountId));
+      
+      if (batchId) {
+        query = query.where(eq(schema.cultivationInputs.batchId, parseInt(batchId as string)));
+      }
+      
+      const inputs = await query.orderBy(desc(schema.cultivationInputs.inputDate));
+      res.json(inputs);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch cultivation inputs" });
+    }
+  });
+
+  app.post("/api/cultivation-inputs", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const inputData = {
+        ...req.body,
+        accountId: req.user.accountId,
+        userId: req.user.id
+      };
+      const validatedData = schema.insertCultivationInputSchema.parse(inputData);
+      const [input] = await db.insert(schema.cultivationInputs)
+        .values(validatedData)
+        .returning();
+      res.json(input);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid cultivation input data" });
+    }
+  });
+
+  // Harvest Metrics
+  app.get("/api/harvest-metrics", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const { batchId } = req.query;
+      let query = db.select()
+        .from(schema.harvestMetrics)
+        .where(eq(schema.harvestMetrics.accountId, req.user.accountId));
+      
+      if (batchId) {
+        query = query.where(eq(schema.harvestMetrics.batchId, parseInt(batchId as string)));
+      }
+      
+      const metrics = await query.orderBy(desc(schema.harvestMetrics.calculatedAt));
+      res.json(metrics);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch harvest metrics" });
+    }
+  });
+
+  app.post("/api/harvest-metrics", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const metricData = {
+        ...req.body,
+        accountId: req.user.accountId,
+        userId: req.user.id
+      };
+      const validatedData = schema.insertHarvestMetricSchema.parse(metricData);
+      const [metric] = await db.insert(schema.harvestMetrics)
+        .values(validatedData)
+        .returning();
+      res.json(metric);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid harvest metric data" });
     }
   });
 

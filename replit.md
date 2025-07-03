@@ -125,6 +125,7 @@ RESTful API endpoints organized by resource:
 - July 2, 2025: Completed comprehensive compliance integration system with Metrc, BioTrack, and Canix APIs, featuring real-time track-and-trace synchronization, automated discrepancy detection, digital audit logs, and comprehensive sync history tracking with full API endpoints and interactive dashboard
 - July 2, 2025: Reorganized AI features under dedicated AI tab with 4 specialized tools: Strain-Specific Forecasting (yield/THC/harvest predictions), Anomaly Detection (mold/pest/humidity alerts), Cost vs Yield Optimizer (grams-per-watt maximization), and Compliance Alert AI (tag mismatches/test failure prevention)
 - July 2, 2025: **MAJOR ARCHITECTURE TRANSFORMATION**: Implementing comprehensive multi-tenant SaaS architecture with account-level data isolation, subscription-based access control (Free/Pro/Enterprise tiers), role-based permissions (Super Admin/Account Admin/Team Members), invitation system, activity logging, and complete tenant separation for cultivation data
+- July 3, 2025: **HARVEST MODULE TRANSFORMATION**: Renamed "Harvest Logs" to "Harvest" and completely restructured with enhanced data architecture including harvest batches, individual plant tracking, performance metrics, BPT (Base Point Temperature) readings, and cultivation inputs tracking. Added comprehensive tabular plant reporting, inputs chart visualization, and BPT analysis dashboard with professional cannabis industry design.
 
 ## User Preferences
 
