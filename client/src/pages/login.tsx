@@ -66,8 +66,8 @@ export default function Login({ onLoginSuccess }: LoginProps) {
       // Call the success callback
       onLoginSuccess(data.user);
       
-      // Navigate to dashboard
-      setLocation('/');
+      // Force reload to ensure proper authentication state
+      window.location.href = '/';
     },
     onError: (error: any) => {
       toast({
