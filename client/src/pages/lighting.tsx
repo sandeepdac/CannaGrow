@@ -7,6 +7,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Lightbulb, Clock, Zap, Sun, Moon, Plus, Edit, Power, Settings } from "lucide-react";
+import { LightingScheduleForm } from "@/components/forms/LightingScheduleForm";
 
 export default function Lighting() {
   const [selectedRoom, setSelectedRoom] = useState("all");
@@ -143,10 +144,12 @@ export default function Lighting() {
                 <SelectItem value="control">Manual Control</SelectItem>
               </SelectContent>
             </Select>
-            <Button className="cannabis-gradient text-white">
-              <Plus className="w-4 h-4 mr-2" />
-              New Schedule
-            </Button>
+            <LightingScheduleForm>
+              <Button className="cannabis-gradient text-white">
+                <Plus className="w-4 h-4 mr-2" />
+                New Schedule
+              </Button>
+            </LightingScheduleForm>
           </div>
         </div>
       </header>
