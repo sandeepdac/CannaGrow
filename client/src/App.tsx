@@ -76,7 +76,7 @@ function AppContent() {
   if (!isAuthenticated) {
     return (
       <Switch>
-        <Route path="/login" component={() => <Login onLoginSuccess={() => {}} />} />
+        <Route path="/login" component={() => <Login onLoginSuccess={() => window.location.reload()} />} />
         <Route path="/signup" component={Signup} />
         <Route path="/" component={Landing} />
         <Route component={Landing} />
