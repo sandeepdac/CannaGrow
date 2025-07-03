@@ -348,15 +348,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/harvest-plants", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const { batchId } = req.query;
-      let query = db.select()
-        .from(schema.harvestPlants)
-        .where(eq(schema.harvestPlants.accountId, req.user.accountId));
+      const whereConditions = [eq(schema.harvestPlants.accountId, req.user.accountId)];
       
       if (batchId) {
-        query = query.where(eq(schema.harvestPlants.batchId, parseInt(batchId as string)));
+        whereConditions.push(eq(schema.harvestPlants.batchId, parseInt(batchId as string)));
       }
       
-      const plants = await query.orderBy(desc(schema.harvestPlants.harvestDate));
+      const plants = await db.select()
+        .from(schema.harvestPlants)
+        .where(and(...whereConditions))
+        .orderBy(desc(schema.harvestPlants.harvestDate));
       res.json(plants);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch harvest plants" });

@@ -31,7 +31,7 @@ import { Button } from "@/components/ui/button";
 
 const mainNavigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
-  { name: "Environment", href: "/environment", icon: Thermometer },
+  { name: "Rooms & Environment", href: "/environment", icon: Thermometer },
   { name: "Lighting", href: "/lighting", icon: Lightbulb },
   { name: "Photosynthesis", href: "/photosynthesis", icon: Sun },
   { name: "Cure Room Management", href: "/cure-room-management", icon: Wind },

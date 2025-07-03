@@ -8,6 +8,8 @@
     "module": "ESNext",
     "strict": true,
     "lib": ["esnext", "dom", "dom.iterable"],
+    "downlevelIteration": true,
+    "target": "ES2015",
     "jsx": "preserve",
     "esModuleInterop": true,
     "skipLibCheck": true,
