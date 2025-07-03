@@ -6,9 +6,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Download, Filter, Search, Plus } from "lucide-react";
+import { Calendar, Download, Filter, Search, Plus, Upload } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { PlantObservationForm, PlantEntryForm } from "@/components/forms";
+import { ImportDialog } from "@/components/import";
 
 // Plant data structure
 interface PlantData {
@@ -205,6 +206,24 @@ export default function Plants() {
               <Download className="w-4 h-4 mr-2" />
               Export Report
             </Button>
+            <ImportDialog
+              importType="plant-entries"
+              trigger={
+                <Button variant="outline" className="border-blue-600 text-blue-600 hover:bg-blue-50">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Import Plants
+                </Button>
+              }
+            />
+            <ImportDialog
+              importType="plant-observations"
+              trigger={
+                <Button variant="outline" className="border-purple-600 text-purple-600 hover:bg-purple-50">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Import Observations
+                </Button>
+              }
+            />
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="outline" className="border-emerald-600 text-emerald-600 hover:bg-emerald-50">

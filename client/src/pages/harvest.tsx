@@ -40,10 +40,12 @@ import {
   Calendar,
   Filter,
   Download,
-  Plus
+  Plus,
+  Upload
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { HarvestBatchForm } from "@/components/forms";
+import { ImportDialog } from "@/components/import";
 
 // Mock data based on Excel structure
 const mockHarvestBatches = [
@@ -236,6 +238,15 @@ export default function Harvest() {
             <Download className="h-4 w-4 mr-2" />
             Export Data
           </Button>
+          <ImportDialog
+            importType="harvest-batches"
+            trigger={
+              <Button variant="outline" size="sm" className="border-green-600 text-green-600 hover:bg-green-50">
+                <Upload className="h-4 w-4 mr-2" />
+                Import Data
+              </Button>
+            }
+          />
           <Dialog>
             <DialogTrigger asChild>
               <Button className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700">

@@ -6,8 +6,10 @@ import { Switch } from "@/components/ui/switch";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Lightbulb, Clock, Zap, Sun, Moon, Plus, Edit, Power, Settings } from "lucide-react";
+import { Lightbulb, Clock, Zap, Sun, Moon, Plus, Edit, Power, Settings, Upload } from "lucide-react";
 import { LightingScheduleForm } from "@/components/forms/LightingScheduleForm";
+import { ImportDialog } from "@/components/import";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 
 export default function Lighting() {
   const [selectedRoom, setSelectedRoom] = useState("all");
@@ -144,6 +146,15 @@ export default function Lighting() {
                 <SelectItem value="control">Manual Control</SelectItem>
               </SelectContent>
             </Select>
+            <ImportDialog
+              importType="lighting-schedules"
+              trigger={
+                <Button variant="outline" className="border-yellow-600 text-yellow-600 hover:bg-yellow-50">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Import
+                </Button>
+              }
+            />
             <LightingScheduleForm>
               <Button className="cannabis-gradient text-white">
                 <Plus className="w-4 h-4 mr-2" />

@@ -3,12 +3,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Thermometer, Droplets, Cloud, Lightbulb, AlertTriangle, CheckCircle, Building2, Plus } from "lucide-react";
+import { Thermometer, Droplets, Cloud, Lightbulb, AlertTriangle, CheckCircle, Building2, Plus, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { EnvironmentalReadingForm } from "@/components/forms";
+import { ImportDialog } from "@/components/import";
 
 // Mock data for Rooms functionality based on Excel structure
 const mockRoomsData = [
@@ -164,17 +165,28 @@ export default function Environment() {
             <h1 className="text-2xl font-bold text-gray-900">Rooms & Environment</h1>
             <p className="text-sm text-gray-600">Comprehensive environmental monitoring and room analytics</p>
           </div>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Reading
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <EnvironmentalReadingForm />
-            </DialogContent>
-          </Dialog>
+          <div className="flex gap-3">
+            <ImportDialog
+              importType="environmental-readings"
+              trigger={
+                <Button variant="outline" className="border-emerald-600 text-emerald-600 hover:bg-emerald-50">
+                  <Upload className="w-4 h-4 mr-2" />
+                  Import Data
+                </Button>
+              }
+            />
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Reading
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <EnvironmentalReadingForm />
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
       </header>
 
