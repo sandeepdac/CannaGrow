@@ -4,7 +4,7 @@ import session from "express-session";
 import { storage } from "./storage";
 import { aiAssistant } from "./ai-assistant";
 import { complianceService } from "./compliance-service";
-import accountRoutes, { requireAuth, requirePermission } from "./account-routes";
+import accountRoutes, { requirePermission } from "./account-routes";
 import { accountService } from "./account-service";
 import { virtualTwinService } from "./virtual-twin-service";
 import bcrypt from "bcrypt";
@@ -602,12 +602,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Dashboard Summary
-  app.get("/api/dashboard/summary", async (req, res) => {
+  app.get("/api/dashboard/summary", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       const [activeGrows, recentHarvests, systemAlerts] = await Promise.all([
-        storage.getActiveGrows(mockUserId),
-        storage.getHarvests(mockUserId, 3),
-        storage.getUnreadAlerts(mockUserId)
+        storage.getActiveGrows(req.user.id),
+        storage.getHarvests(req.user.id, 3),
+        storage.getUnreadAlerts(req.user.id)
       ]);
 
       // Get latest environmental readings for active grows
@@ -630,9 +630,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Environmental Chart Data
-  app.get("/api/environmental-chart", async (req, res) => {
+  app.get("/api/environmental-chart", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const activeGrows = await storage.getActiveGrows(mockUserId);
+      const activeGrows = await storage.getActiveGrows(req.user.id);
       const chartData = [];
 
       for (const grow of activeGrows) {
