@@ -46,6 +46,7 @@ export interface IStorage {
 
   // Lighting Schedules
   getLightingSchedules(growId: number): Promise<LightingSchedule[]>;
+  getAllLightingSchedules(accountId: number): Promise<LightingSchedule[]>;
   getActiveLightingSchedule(growId: number): Promise<LightingSchedule | undefined>;
   createLightingSchedule(schedule: InsertLightingSchedule): Promise<LightingSchedule>;
   updateLightingSchedule(id: number, schedule: Partial<InsertLightingSchedule>): Promise<LightingSchedule>;
@@ -265,6 +266,25 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(lightingSchedules)
       .where(eq(lightingSchedules.growId, growId))
+      .orderBy(desc(lightingSchedules.createdAt));
+  }
+
+  async getAllLightingSchedules(accountId: number): Promise<LightingSchedule[]> {
+    return await db
+      .select({
+        id: lightingSchedules.id,
+        name: lightingSchedules.name,
+        schedule: lightingSchedules.schedule,
+        isActive: lightingSchedules.isActive,
+        growId: lightingSchedules.growId,
+        createdAt: lightingSchedules.createdAt,
+        growName: grows.name,
+        room: grows.room,
+        stage: grows.stage
+      })
+      .from(lightingSchedules)
+      .innerJoin(grows, eq(lightingSchedules.growId, grows.id))
+      .where(eq(grows.accountId, accountId))
       .orderBy(desc(lightingSchedules.createdAt));
   }
 

@@ -4,7 +4,7 @@ import session from "express-session";
 import { storage } from "./storage";
 import { aiAssistant } from "./ai-assistant";
 import { complianceService } from "./compliance-service";
-import accountRoutes, { requireAccountAccess, requirePermission } from "./account-routes";
+import accountRoutes, { requireAuth, requirePermission } from "./account-routes";
 import { accountService } from "./account-service";
 import { virtualTwinService } from "./virtual-twin-service";
 import bcrypt from "bcrypt";
@@ -493,6 +493,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Lighting Schedules
+  app.get("/api/lighting-schedules/all", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const schedules = await storage.getAllLightingSchedules(req.user.accountId);
+      res.json(schedules);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch lighting schedules" });
+    }
+  });
+
   app.get("/api/lighting-schedules/:growId", async (req, res) => {
     try {
       const growId = parseInt(req.params.growId);
@@ -1573,7 +1582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cure Room Management Routes
-  app.get('/api/cure-rooms', requireAccountAccess, async (req: any, res) => {
+  app.get('/api/cure-rooms', requireAuth, async (req: any, res) => {
     try {
       const rooms = await db.select().from(cureRooms)
         .where(and(
@@ -1588,7 +1597,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cure-rooms', requireAccountAccess, async (req: any, res) => {
+  app.post('/api/cure-rooms', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertCureRoomSchema.parse({
         ...req.body,
@@ -1607,7 +1616,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/cure-batches', requireAccountAccess, async (req: any, res) => {
+  app.get('/api/cure-batches', requireAuth, async (req: any, res) => {
     try {
       const batches = await db.select({
         id: cureBatches.id,
@@ -1638,7 +1647,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cure-batches', requireAccountAccess, async (req: any, res) => {
+  app.post('/api/cure-batches', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertCureBatchSchema.parse({
         ...req.body,
@@ -1657,7 +1666,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/cure-environment-profiles', requireAccountAccess, async (req: any, res) => {
+  app.get('/api/cure-environment-profiles', requireAuth, async (req: any, res) => {
     try {
       const profiles = await db.select().from(cureEnvironmentProfiles)
         .where(eq(cureEnvironmentProfiles.accountId, req.user.accountId))
@@ -1670,7 +1679,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cure-environment-profiles', requireAccountAccess, async (req: any, res) => {
+  app.post('/api/cure-environment-profiles', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertCureEnvironmentProfileSchema.parse({
         ...req.body,
@@ -1689,7 +1698,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/cure-environment-readings/:batchId', requireAccountAccess, async (req: any, res) => {
+  app.get('/api/cure-environment-readings/:batchId', requireAuth, async (req: any, res) => {
     try {
       const batchId = parseInt(req.params.batchId);
       const readings = await db.select().from(cureEnvironmentReadings)
@@ -1706,7 +1715,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cure-environment-readings', requireAccountAccess, async (req: any, res) => {
+  app.post('/api/cure-environment-readings', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertCureEnvironmentReadingSchema.parse({
         ...req.body,
@@ -1725,7 +1734,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/cure-quality-tests/:batchId', requireAccountAccess, async (req: any, res) => {
+  app.get('/api/cure-quality-tests/:batchId', requireAuth, async (req: any, res) => {
     try {
       const batchId = parseInt(req.params.batchId);
       const tests = await db.select().from(cureQualityTests)
@@ -1742,7 +1751,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/cure-quality-tests', requireAccountAccess, async (req: any, res) => {
+  app.post('/api/cure-quality-tests', requireAuth, async (req: any, res) => {
     try {
       const validatedData = insertCureQualityTestSchema.parse({
         ...req.body,
@@ -1762,7 +1771,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Cure Room Analytics
-  app.get('/api/cure-analytics/moisture-trends/:batchId', requireAccountAccess, async (req: any, res) => {
+  app.get('/api/cure-analytics/moisture-trends/:batchId', requireAuth, async (req: any, res) => {
     try {
       const batchId = parseInt(req.params.batchId);
       const readings = await db.select({
@@ -1785,7 +1794,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/cure-analytics/quality-scores', requireAccountAccess, async (req: any, res) => {
+  app.get('/api/cure-analytics/quality-scores', requireAuth, async (req: any, res) => {
     try {
       const scores = await db.select({
         batchName: cureBatches.batchName,

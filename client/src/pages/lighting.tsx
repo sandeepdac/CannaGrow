@@ -18,25 +18,6 @@ export default function Lighting() {
 
   const { data: allSchedules = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/lighting-schedules/all"],
-    queryFn: async () => {
-      if (!summary?.activeGrows) return [];
-      
-      const schedules = [];
-      for (const grow of summary.activeGrows) {
-        const response = await fetch(`/api/lighting-schedules/${grow.id}`);
-        if (response.ok) {
-          const growSchedules = await response.json();
-          schedules.push(...growSchedules.map((schedule: any) => ({ 
-            ...schedule, 
-            growName: grow.name, 
-            room: grow.room,
-            stage: grow.stage 
-          })));
-        }
-      }
-      return schedules;
-    },
-    enabled: !!summary?.activeGrows
   });
 
   const getScheduleTypeColor = (name: string) => {
