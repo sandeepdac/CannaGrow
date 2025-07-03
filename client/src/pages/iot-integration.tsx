@@ -14,10 +14,13 @@ import { Progress } from "@/components/ui/progress";
 import { 
   Wifi, WifiOff, Cpu, Thermometer, Droplets, Wind, 
   Lightbulb, Plus, Search, Settings, AlertTriangle,
-  Activity, Router, Smartphone, Zap
+  Activity, Router, Smartphone, Zap, LogIn
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/useAuth";
+import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 
 interface IoTDevice {
   id: number;
@@ -50,6 +53,8 @@ export default function IoTIntegration() {
   const [selectedBrand, setSelectedBrand] = useState("");
   const [discoveredDevices, setDiscoveredDevices] = useState<any[]>([]);
   const queryClient = useQueryClient();
+  const { isAuthenticated, isLoading } = useAuth();
+  const { toast } = useToast();
 
   // Fetch IoT devices
   const { data: devices = [], isLoading: devicesLoading } = useQuery({
@@ -86,6 +91,18 @@ export default function IoTIntegration() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/iot/devices"] });
       setDiscoveredDevices([]);
+      toast({
+        title: "Device Registered",
+        description: "IoT device has been successfully registered and is now available for monitoring.",
+        variant: "default",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Registration Failed",
+        description: error.message || "Failed to register the IoT device. Please try again.",
+        variant: "destructive",
+      });
     },
   });
 
@@ -166,6 +183,45 @@ export default function IoTIntegration() {
     });
     return acc;
   }, {});
+
+  // Show authentication message if user is not logged in
+  if (!isAuthenticated && !isLoading) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="text-center py-16">
+          <LogIn className="h-16 w-16 text-gray-400 mx-auto mb-6" />
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">Authentication Required</h2>
+          <p className="text-gray-600 mb-8 max-w-md mx-auto">
+            You need to be logged in to access IoT device management and sensor monitoring features.
+          </p>
+          <div className="space-x-4">
+            <Link href="/login">
+              <Button className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700">
+                Sign In
+              </Button>
+            </Link>
+            <Link href="/signup">
+              <Button variant="outline">
+                Create Account
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show loading state
+  if (isLoading) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="text-center py-16">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading IoT Integration...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
