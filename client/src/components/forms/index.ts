@@ -5,4 +5,5 @@ export { NewGrowForm } from "./NewGrowForm";
 export { EnvironmentalReadingForm } from "./EnvironmentalReadingForm";
 export { HarvestBatchForm } from "./HarvestBatchForm";
 export { PlantObservationForm } from "./PlantObservationForm";
+export { PlantEntryForm } from "./PlantEntryForm";
 export { LightingScheduleForm } from "./LightingScheduleForm";

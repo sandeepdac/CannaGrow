@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Calendar, Download, Filter, Search, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { PlantObservationForm } from "@/components/forms";
+import { PlantObservationForm, PlantEntryForm } from "@/components/forms";
 
 // Plant data structure
 interface PlantData {
@@ -205,6 +205,17 @@ export default function Plants() {
               <Download className="w-4 h-4 mr-2" />
               Export Report
             </Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="border-emerald-600 text-emerald-600 hover:bg-emerald-50">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Plant
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <PlantEntryForm />
+              </DialogContent>
+            </Dialog>
             <Dialog>
               <DialogTrigger asChild>
                 <Button className="bg-emerald-600 hover:bg-emerald-700">
