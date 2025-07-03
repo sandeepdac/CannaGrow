@@ -6,7 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Download, Filter, Search } from "lucide-react";
+import { Calendar, Download, Filter, Search, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { PlantObservationForm } from "@/components/forms";
 
 // Plant data structure
 interface PlantData {
@@ -198,10 +200,23 @@ export default function Plants() {
             <h1 className="text-3xl font-bold text-gray-900">Plants</h1>
             <p className="text-gray-600 mt-1">Comprehensive plant tracking and analytics</p>
           </div>
-          <Button className="bg-emerald-600 hover:bg-emerald-700">
-            <Download className="w-4 h-4 mr-2" />
-            Export Report
-          </Button>
+          <div className="flex gap-3">
+            <Button variant="outline" className="bg-white">
+              <Download className="w-4 h-4 mr-2" />
+              Export Report
+            </Button>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button className="bg-emerald-600 hover:bg-emerald-700">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Observation
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <PlantObservationForm />
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         {/* Summary Cards */}

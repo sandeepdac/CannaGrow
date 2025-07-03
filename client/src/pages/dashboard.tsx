@@ -8,7 +8,7 @@ import LightingChart from "@/components/charts/lighting-chart";
 import RecentHarvests from "@/components/data-tables/recent-harvests";
 import ActiveGrows from "@/components/data-tables/active-grows";
 import SystemAlerts from "@/components/data-tables/system-alerts";
-import AddEntryModal from "@/components/forms/add-entry-modal";
+
 import { apiRequest } from "@/lib/queryClient";
 import type { DashboardSummary, EnvironmentalMetrics } from "@/lib/types";
 
@@ -109,7 +109,6 @@ export default function Dashboard() {
               <Download className="w-4 h-4 mr-2" />
               Export Data
             </Button>
-            <AddEntryModal grows={summary?.activeGrows || []} />
           </div>
         </div>
       </header>
