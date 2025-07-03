@@ -54,6 +54,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
     onSuccess: () => {
       queryClient.setQueryData(['/api/auth/user'], null);
       queryClient.clear();
+      // Force a page refresh to ensure clean state
+      window.location.href = '/';
+    },
+    onError: (error) => {
+      console.error('Logout error:', error);
+      // Even if logout fails on backend, clear frontend state
+      queryClient.setQueryData(['/api/auth/user'], null);
+      queryClient.clear();
+      window.location.href = '/';
     },
   });
 
@@ -62,7 +71,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const logout = async () => {
-    await logoutMutation.mutateAsync();
+    try {
+      await logoutMutation.mutateAsync();
+    } catch (error) {
+      console.error('Logout failed:', error);
+      // Fallback: clear state and redirect anyway
+      queryClient.setQueryData(['/api/auth/user'], null);
+      queryClient.clear();
+      window.location.href = '/';
+    }
   };
 
   const value: AuthContextType = {

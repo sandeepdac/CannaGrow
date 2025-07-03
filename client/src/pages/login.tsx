@@ -93,7 +93,7 @@ export default function Login({ onLoginSuccess }: LoginProps) {
         <CardHeader className="text-center">
           <div className="flex items-center justify-center space-x-2 mb-4">
             <Sprout className="text-cannabis-500 text-3xl" />
-            <span className="text-2xl font-bold text-gray-900">GrowAnalytics</span>
+            <span className="text-2xl font-bold text-gray-900">CannaTwin</span>
           </div>
           <CardTitle className="text-2xl">Welcome Back</CardTitle>
           <CardDescription>
