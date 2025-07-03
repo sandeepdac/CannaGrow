@@ -168,14 +168,17 @@ export default function Harvest() {
     enabled: false // Using mock data for now
   });
 
-  const filteredBatches = harvestBatches.filter(batch => {
-    const strainMatch = selectedStrains.length === 0 || selectedStrains.includes(batch.strain);
-    const roomMatch = selectedRooms.length === 0 || selectedRooms.includes(batch.room);
+  // Type assertion for harvest batches
+  const typedHarvestBatches = harvestBatches as any[];
+
+  const filteredBatches = typedHarvestBatches.filter((batch: any) => {
+    const strainMatch = selectedStrains.length === 0 || selectedStrains[0] === "all" || selectedStrains.includes(batch.strain);
+    const roomMatch = selectedRooms.length === 0 || selectedRooms[0] === "all" || selectedRooms.includes(batch.room);
     return strainMatch && roomMatch;
   });
 
-  const uniqueStrains = [...new Set(harvestBatches.map(b => b.strain))];
-  const uniqueRooms = [...new Set(harvestBatches.map(b => b.room))];
+  const uniqueStrains = [...new Set(typedHarvestBatches.map((b: any) => b.strain))];
+  const uniqueRooms = [...new Set(typedHarvestBatches.map((b: any) => b.room))];
 
   const handleBatchSelection = (batchId: number, checked: boolean) => {
     if (checked) {
@@ -257,7 +260,7 @@ export default function Harvest() {
                   <SelectValue placeholder="All strains" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All strains</SelectItem>
+                  <SelectItem value="all">All strains</SelectItem>
                   {uniqueStrains.map(strain => (
                     <SelectItem key={strain} value={strain}>{strain}</SelectItem>
                   ))}
@@ -274,7 +277,7 @@ export default function Harvest() {
                   <SelectValue placeholder="All rooms" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All rooms</SelectItem>
+                  <SelectItem value="all">All rooms</SelectItem>
                   {uniqueRooms.map(room => (
                     <SelectItem key={room} value={room}>{room}</SelectItem>
                   ))}
@@ -305,7 +308,7 @@ export default function Harvest() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Plants</p>
                 <p className="text-2xl font-bold text-blue-600">
-                  {filteredBatches.reduce((sum, batch) => sum + batch.plantCount, 0)}
+                  {filteredBatches.reduce((sum: number, batch: any) => sum + batch.plantCount, 0)}
                 </p>
               </div>
               <TrendingUp className="h-8 w-8 text-blue-600" />
@@ -319,7 +322,7 @@ export default function Harvest() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Yield (kg)</p>
                 <p className="text-2xl font-bold text-purple-600">
-                  {(filteredBatches.reduce((sum, batch) => sum + batch.usableWeight, 0) / 1000).toFixed(1)}
+                  {(filteredBatches.reduce((sum: number, batch: any) => sum + batch.usableWeight, 0) / 1000).toFixed(1)}
                 </p>
               </div>
               <Scale className="h-8 w-8 text-purple-600" />
@@ -333,7 +336,7 @@ export default function Harvest() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Avg THC %</p>
                 <p className="text-2xl font-bold text-orange-600">
-                  {(filteredBatches.reduce((sum, batch) => sum + batch.thcContent, 0) / filteredBatches.length).toFixed(1)}
+                  {(filteredBatches.reduce((sum: number, batch: any) => sum + batch.thcContent, 0) / filteredBatches.length).toFixed(1)}
                 </p>
               </div>
               <Thermometer className="h-8 w-8 text-orange-600" />
@@ -377,7 +380,7 @@ export default function Harvest() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredBatches.map((batch) => (
+                  {filteredBatches.map((batch: any) => (
                     <TableRow key={batch.id}>
                       <TableCell>
                         <Checkbox
