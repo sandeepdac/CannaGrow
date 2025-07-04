@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Lightbulb, Clock, Zap, Sun, Moon, Plus, Edit, Power, Settings, Upload } from "lucide-react";
+import { Lightbulb, Clock, Zap, Sun, Moon, Plus, Edit, Power, Settings, Upload, Wifi } from "lucide-react";
 import { LightingScheduleForm } from "@/components/forms/LightingScheduleForm";
 import { ImportDialog } from "@/components/import";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -155,6 +155,14 @@ export default function Lighting() {
                 </Button>
               }
             />
+            <Button 
+              variant="outline" 
+              className="border-blue-600 text-blue-600 hover:bg-blue-50"
+              onClick={() => window.location.href = '/iot-integration'}
+            >
+              <Wifi className="w-4 h-4 mr-2" />
+              IoT Sensors
+            </Button>
             <LightingScheduleForm>
               <Button className="cannabis-gradient text-white">
                 <Plus className="w-4 h-4 mr-2" />

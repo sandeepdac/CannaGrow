@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Download, Filter, Search, Plus, Upload } from "lucide-react";
+import { Calendar, Download, Filter, Search, Plus, Upload, Wifi } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { PlantObservationForm, PlantEntryForm } from "@/components/forms";
 import { ImportDialog } from "@/components/import";
@@ -224,6 +224,14 @@ export default function Plants() {
                 </Button>
               }
             />
+            <Button 
+              variant="outline" 
+              className="border-blue-600 text-blue-600 hover:bg-blue-50"
+              onClick={() => window.location.href = '/iot-integration'}
+            >
+              <Wifi className="w-4 h-4 mr-2" />
+              IoT Sensors
+            </Button>
             <Dialog>
               <DialogTrigger asChild>
                 <Button variant="outline" className="border-emerald-600 text-emerald-600 hover:bg-emerald-50">

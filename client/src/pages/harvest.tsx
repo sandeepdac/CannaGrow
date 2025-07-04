@@ -41,7 +41,8 @@ import {
   Filter,
   Download,
   Plus,
-  Upload
+  Upload,
+  Wifi
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { HarvestBatchForm } from "@/components/forms";
@@ -247,6 +248,15 @@ export default function Harvest() {
               </Button>
             }
           />
+          <Button 
+            variant="outline" 
+            size="sm"
+            className="border-blue-600 text-blue-600 hover:bg-blue-50"
+            onClick={() => window.location.href = '/iot-integration'}
+          >
+            <Wifi className="h-4 w-4 mr-2" />
+            IoT Sensors
+          </Button>
           <Dialog>
             <DialogTrigger asChild>
               <Button className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700">

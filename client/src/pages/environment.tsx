@@ -3,7 +3,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Thermometer, Droplets, Cloud, Lightbulb, AlertTriangle, CheckCircle, Building2, Plus, Upload } from "lucide-react";
+import { Thermometer, Droplets, Cloud, Lightbulb, AlertTriangle, CheckCircle, Building2, Plus, Upload, Wifi } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -175,6 +175,14 @@ export default function Environment() {
                 </Button>
               }
             />
+            <Button 
+              variant="outline" 
+              className="border-blue-600 text-blue-600 hover:bg-blue-50"
+              onClick={() => window.location.href = '/iot-integration'}
+            >
+              <Wifi className="w-4 h-4 mr-2" />
+              IoT Sensors
+            </Button>
             <Dialog>
               <DialogTrigger asChild>
                 <Button className="bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800">
