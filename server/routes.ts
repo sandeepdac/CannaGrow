@@ -1869,14 +1869,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Single sensor reading endpoint
   app.post("/api/iot/readings", requireAuth, async (req: any, res) => {
     try {
       const { user } = req;
       const reading = await iotService.recordSensorReading(user.id, user.accountId, req.body);
-      res.status(201).json(reading);
+      res.status(201).json({ 
+        success: true, 
+        reading,
+        message: "Sensor reading recorded and cultivation data updated" 
+      });
     } catch (error) {
       console.error("Error recording sensor reading:", error);
       res.status(500).json({ message: "Failed to record reading" });
+    }
+  });
+
+  // Bulk sensor readings endpoint for real-time streaming
+  app.post("/api/iot/readings/bulk", requireAuth, async (req: any, res) => {
+    try {
+      const { user } = req;
+      const { readings } = req.body;
+      
+      if (!Array.isArray(readings)) {
+        return res.status(400).json({ message: "Readings must be an array" });
+      }
+
+      const results = [];
+      for (const readingData of readings) {
+        try {
+          const reading = await iotService.recordSensorReading(user.id, user.accountId, readingData);
+          results.push({ success: true, reading });
+        } catch (error) {
+          results.push({ success: false, error: error.message, data: readingData });
+        }
+      }
+
+      const successCount = results.filter(r => r.success).length;
+      const failureCount = results.length - successCount;
+
+      res.json({ 
+        success: true,
+        processed: results.length,
+        successful: successCount,
+        failed: failureCount,
+        results
+      });
+    } catch (error) {
+      console.error("Error processing bulk sensor readings:", error);
+      res.status(500).json({ message: "Failed to process bulk readings" });
     }
   });
 

@@ -1,5 +1,13 @@
 import { db } from "./db";
-import { iotDevices, iotSensorReadings, iotDeviceAlerts, iotIntegrationConfigs } from "@shared/schema";
+import { 
+  iotDevices, 
+  iotSensorReadings, 
+  iotDeviceAlerts, 
+  iotIntegrationConfigs,
+  environmentalReadings,
+  photosynthesisMetrics,
+  grows
+} from "@shared/schema";
 import { eq, and, desc } from "drizzle-orm";
 import axios from "axios";
 
@@ -42,7 +50,7 @@ export class IoTService {
       ));
   }
 
-  // Record sensor reading
+  // Record sensor reading and auto-populate cultivation data
   async recordSensorReading(userId: number, accountId: number, readingData: any) {
     const [reading] = await db
       .insert(iotSensorReadings)
@@ -62,7 +70,132 @@ export class IoTService {
       })
       .returning();
 
+    // Auto-populate cultivation analytics from sensor data
+    await this.autoPopulateCultivationData(userId, accountId, readingData, reading);
+
     return reading;
+  }
+
+  // Auto-populate cultivation data from IoT sensor readings
+  private async autoPopulateCultivationData(userId: number, accountId: number, sensorData: any, reading: any) {
+    try {
+      // Find active grows for this location/room
+      const activeGrows = await db
+        .select()
+        .from(grows)
+        .where(and(
+          eq(grows.userId, userId),
+          eq(grows.accountId, accountId),
+          eq(grows.isActive, true),
+          eq(grows.room, sensorData.location || 'default')
+        ));
+
+      for (const grow of activeGrows) {
+        // Auto-populate environmental readings
+        await this.createEnvironmentalReading(grow.id, sensorData);
+        
+        // Auto-populate photosynthesis metrics for light sensors
+        if (['light_intensity', 'par', 'ppfd', 'dli'].includes(sensorData.sensorType)) {
+          await this.createPhotosynthesisMetric(userId, accountId, grow.id, sensorData);
+        }
+      }
+    } catch (error) {
+      console.error('Error auto-populating cultivation data:', error);
+    }
+  }
+
+  // Create environmental reading from sensor data
+  private async createEnvironmentalReading(growId: number, sensorData: any) {
+    try {
+      const environmentalData: any = {
+        growId,
+        timestamp: new Date(),
+      };
+
+      // Map sensor types to environmental fields
+      switch (sensorData.sensorType.toLowerCase()) {
+        case 'temperature':
+          environmentalData.temperature = parseFloat(sensorData.value);
+          break;
+        case 'humidity':
+          environmentalData.humidity = parseFloat(sensorData.value);
+          break;
+        case 'co2':
+          environmentalData.co2Level = parseInt(sensorData.value);
+          break;
+        case 'light_intensity':
+        case 'par':
+        case 'ppfd':
+          environmentalData.lightIntensity = parseInt(sensorData.value);
+          break;
+        case 'ph':
+          environmentalData.ph = parseFloat(sensorData.value);
+          break;
+        case 'airflow':
+          environmentalData.airflow = parseFloat(sensorData.value);
+          break;
+      }
+
+      // Only insert if we have environmental data to record
+      if (Object.keys(environmentalData).length > 2) {
+        await db.insert(environmentalReadings).values(environmentalData);
+        console.log(`Auto-populated environmental reading for grow ${growId}: ${sensorData.sensorType} = ${sensorData.value}`);
+      }
+    } catch (error) {
+      console.error('Error creating environmental reading:', error);
+    }
+  }
+
+  // Create photosynthesis metric from light sensor data
+  private async createPhotosynthesisMetric(userId: number, accountId: number, growId: number, sensorData: any) {
+    try {
+      const photosynthesisData: any = {
+        accountId,
+        userId,
+        growId,
+        measurementDate: new Date(),
+        lightSource: 'iot_sensor',
+        measurementMethod: 'automated',
+      };
+
+      // Map light sensor data
+      switch (sensorData.sensorType.toLowerCase()) {
+        case 'light_intensity':
+        case 'par':
+        case 'ppfd':
+          photosynthesisData.ppfd = parseFloat(sensorData.value);
+          // Calculate DLI assuming 12-hour photoperiod
+          photosynthesisData.dli = (parseFloat(sensorData.value) * 12 * 3600) / 1000000;
+          break;
+        case 'dli':
+          photosynthesisData.dli = parseFloat(sensorData.value);
+          // Calculate PPFD from DLI
+          photosynthesisData.ppfd = (parseFloat(sensorData.value) * 1000000) / (12 * 3600);
+          break;
+      }
+
+      // Get recent CO2 reading for enhanced metrics
+      const recentCo2 = await db
+        .select()
+        .from(iotSensorReadings)
+        .where(and(
+          eq(iotSensorReadings.userId, userId),
+          eq(iotSensorReadings.accountId, accountId),
+          eq(iotSensorReadings.sensorType, 'co2'),
+          eq(iotSensorReadings.location, sensorData.location || 'default')
+        ))
+        .orderBy(desc(iotSensorReadings.timestamp))
+        .limit(1);
+
+      if (recentCo2.length > 0) {
+        photosynthesisData.co2Concentration = parseInt(recentCo2[0].value);
+      }
+
+      await db.insert(photosynthesisMetrics).values(photosynthesisData);
+      console.log(`Auto-populated photosynthesis metric for grow ${growId}: PPFD=${photosynthesisData.ppfd}, DLI=${photosynthesisData.dli}`);
+    } catch (error) {
+      console.error('Error creating photosynthesis metric:', error);
+    }
   }
 
   // Get recent sensor readings
