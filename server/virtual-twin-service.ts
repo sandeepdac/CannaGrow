@@ -33,7 +33,7 @@ export class VirtualTwinService {
         strain: grows.strain,
         room: grows.room,
         stage: grows.stage,
-        yieldPerSqft: sql<number>`COALESCE((SELECT SUM(h.wetWeight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`,
+        yieldPerSqft: sql<number>`COALESCE((SELECT SUM(h.wet_weight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`,
         thcContent: sql<number>`COALESCE((SELECT AVG(h.thc_content) FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`,
         createdAt: grows.createdAt,
       })
@@ -44,8 +44,8 @@ export class VirtualTwinService {
           eq(grows.stage, "harvest")
         )
       )
-      .having(sql`COALESCE((SELECT SUM(h.wetWeight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0) > 1.0`)
-      .orderBy(desc(sql`COALESCE((SELECT SUM(h.wetWeight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`));
+      .having(sql`COALESCE((SELECT SUM(h.wet_weight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0) > 1.0`)
+      .orderBy(desc(sql`COALESCE((SELECT SUM(h.wet_weight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`));
   }
 
   async createVirtualTwin(accountId: number, userId: number, data: {

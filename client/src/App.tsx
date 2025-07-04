@@ -21,7 +21,7 @@ import StrainForecasting from "@/pages/strain-forecasting";
 import AnomalyDetection from "@/pages/anomaly-detection";
 import CostYieldOptimizer from "@/pages/cost-yield-optimizer";
 import ComplianceAlerts from "@/pages/compliance-alerts";
-import VirtualTwins from "@/pages/virtual-twins";
+import VirtualTwins from "@/pages/virtual-twins-improved";
 import Photosynthesis from "@/pages/photosynthesis";
 import CureRoomManagement from "@/pages/cure-room-management";
 import IoTIntegration from "@/pages/iot-integration";
