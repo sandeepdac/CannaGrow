@@ -1819,9 +1819,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // IoT Device Management Endpoints
-  app.get("/api/iot/devices", requireAuth, async (req: any, res) => {
+  app.get("/api/iot/devices", async (req, res) => {
     try {
-      const { user } = req;
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
       const devices = await iotService.getDevices(user.id, user.accountId);
       res.json(devices);
     } catch (error) {
@@ -1830,9 +1839,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/iot/devices", requireAuth, async (req: any, res) => {
+  app.post("/api/iot/devices", async (req, res) => {
     try {
-      const { user } = req;
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
       const device = await iotService.registerDevice(user.id, user.accountId, req.body);
       res.status(201).json(device);
     } catch (error) {
@@ -1841,8 +1859,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/iot/discover/:brand", requireAuth, async (req: any, res) => {
+  app.get("/api/iot/discover/:brand", async (req, res) => {
     try {
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
       const { brand } = req.params;
       const devices = await iotService.discoverDevices(brand);
       res.json(devices);
@@ -1852,15 +1875,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/iot/readings", requireAuth, async (req: any, res) => {
+  app.get("/api/iot/readings", async (req, res) => {
     try {
-      const { user } = req;
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
       const { deviceId, limit } = req.query;
       const readings = await iotService.getRecentReadings(
         user.id, 
         user.accountId, 
-        deviceId ? parseInt(deviceId) : undefined,
-        limit ? parseInt(limit) : undefined
+        deviceId ? parseInt(deviceId as string) : undefined,
+        limit ? parseInt(limit as string) : undefined
       );
       res.json(readings);
     } catch (error) {
@@ -1870,9 +1902,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Single sensor reading endpoint
-  app.post("/api/iot/readings", requireAuth, async (req: any, res) => {
+  app.post("/api/iot/readings", async (req, res) => {
     try {
-      const { user } = req;
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
       const reading = await iotService.recordSensorReading(user.id, user.accountId, req.body);
       res.status(201).json({ 
         success: true, 
@@ -1886,9 +1927,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk sensor readings endpoint for real-time streaming
-  app.post("/api/iot/readings/bulk", requireAuth, async (req: any, res) => {
+  app.post("/api/iot/readings/bulk", async (req, res) => {
     try {
-      const { user } = req;
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
       const { readings } = req.body;
       
       if (!Array.isArray(readings)) {
@@ -1921,9 +1971,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get("/api/iot/alerts", requireAuth, async (req: any, res) => {
+  app.get("/api/iot/alerts", async (req, res) => {
     try {
-      const { user } = req;
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
       const alerts = await iotService.getActiveAlerts(user.id, user.accountId);
       res.json(alerts);
     } catch (error) {
@@ -1932,8 +1991,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/iot/generate-sample", requireAuth, async (req: any, res) => {
+  app.post("/api/iot/generate-sample", async (req, res) => {
     try {
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
       const { deviceId, sensorType } = req.body;
       const sampleReading = await iotService.generateSampleReading(deviceId, sensorType);
       res.json(sampleReading);
