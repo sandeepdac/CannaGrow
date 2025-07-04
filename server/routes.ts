@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import session from "express-session";
 import { storage } from "./storage";
 import { aiAssistant } from "./ai-assistant";
+import { aiInsightsService } from "./ai-insights-simple";
 import { complianceService } from "./compliance-service";
 import { iotService } from "./iot-service";
 import accountRoutes, { requirePermission } from "./account-routes";
@@ -2004,6 +2005,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error generating sample reading:", error);
       res.status(500).json({ message: "Failed to generate sample reading" });
+    }
+  });
+
+  // AI Insights API endpoints
+  app.get("/api/ai-insights/dashboard", async (req, res) => {
+    try {
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const summary = await aiInsightsService.generateDashboardSummary(user.id, user.accountId);
+      res.json(summary);
+    } catch (error) {
+      console.error("Error generating dashboard insights:", error);
+      res.status(500).json({ message: "Failed to generate insights" });
+    }
+  });
+
+  app.get("/api/ai-insights/environmental", async (req, res) => {
+    try {
+      const userId = (req.session as any)?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Authentication required" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+
+      const insights = await aiInsightsService.analyzeEnvironmentalData(user.id, user.accountId);
+      res.json(insights);
+    } catch (error) {
+      console.error("Error analyzing environmental data:", error);
+      res.status(500).json({ message: "Failed to analyze environmental data" });
     }
   });
 

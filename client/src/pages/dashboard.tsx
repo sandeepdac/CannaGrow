@@ -8,6 +8,7 @@ import LightingChart from "@/components/charts/lighting-chart";
 import RecentHarvests from "@/components/data-tables/recent-harvests";
 import ActiveGrows from "@/components/data-tables/active-grows";
 import SystemAlerts from "@/components/data-tables/system-alerts";
+import AIInsightsPanel from "@/components/ai-insights-panel";
 
 import { apiRequest } from "@/lib/queryClient";
 import type { DashboardSummary, EnvironmentalMetrics } from "@/lib/types";
@@ -121,13 +122,18 @@ export default function Dashboard() {
           <LightingChart />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           <RecentHarvests harvests={summary?.recentHarvests || []} />
           <ActiveGrows grows={summary?.activeGrows || []} />
           <SystemAlerts 
             alerts={summary?.systemAlerts || []} 
             onClearAll={() => clearAlertsMutation.mutate()}
           />
+        </div>
+
+        {/* AI Insights Panel - Full Width */}
+        <div className="w-full">
+          <AIInsightsPanel />
         </div>
       </div>
     </>
