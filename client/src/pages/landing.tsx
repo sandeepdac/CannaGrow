@@ -57,13 +57,11 @@ export default function Landing() {
       <section className="relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16">
           <div className="text-center">
-            <Badge className="bg-green-100 text-green-800 border-green-200 mb-6">
-              Advanced Cannabis Analytics Platform
-            </Badge>
+           
             <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
               Meet Your
               <span className="block bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
-                Digital Twin
+                AI Cultivation Partner
               </span>
             </h1>
             <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto leading-relaxed">

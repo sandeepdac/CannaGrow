@@ -1095,6 +1095,174 @@ export type InsertVirtualTwinReplication = z.infer<typeof insertVirtualTwinRepli
 export type ReplicationSimulation = typeof replicationSimulations.$inferSelect;
 export type InsertReplicationSimulation = z.infer<typeof insertReplicationSimulationSchema>;
 
+// AI Actionable Insights Tables
+export const aiInsights = pgTable("ai_insights", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").references(() => grows.id),
+  
+  // Insight metadata
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  severity: text("severity").notNull(), // 'low', 'medium', 'high', 'critical'
+  category: text("category").notNull(), // 'environmental', 'nutrition', 'lighting', 'pest', 'harvest'
+  priority: integer("priority").notNull(), // 1-10 priority score
+  
+  // Triggering data
+  triggerType: text("trigger_type").notNull(), // 'threshold', 'trend', 'anomaly', 'prediction'
+  triggerParameter: text("trigger_parameter").notNull(), // e.g., 'temperature', 'humidity', 'ph'
+  triggerValue: decimal("trigger_value", { precision: 10, scale: 3 }),
+  thresholdType: text("threshold_type"), // 'high', 'low', 'range'
+  
+  // AI-generated recommendations
+  recommendations: json("recommendations").$type<string[]>().notNull(),
+  actionSteps: json("action_steps").$type<{
+    step: string;
+    priority: number;
+    timeframe: string;
+    equipment?: string[];
+  }[]>().notNull(),
+  expectedOutcome: text("expected_outcome"),
+  riskLevel: text("risk_level").notNull(), // 'minimal', 'moderate', 'high', 'severe'
+  
+  // User interaction
+  status: text("status").default("active"), // 'active', 'acknowledged', 'resolved', 'dismissed'
+  userFeedback: text("user_feedback"),
+  userRating: integer("user_rating"), // 1-5 stars for insight quality
+  
+  // System tracking
+  confidence: decimal("confidence", { precision: 3, scale: 2 }).notNull(), // 0-1 AI confidence score
+  dataPoints: integer("data_points").notNull(), // number of data points analyzed
+  isAutomated: boolean("is_automated").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  resolvedAt: timestamp("resolved_at"),
+});
+
+export const parameterThresholds = pgTable("parameter_thresholds", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  userId: integer("user_id").notNull().references(() => users.id),
+  growId: integer("grow_id").references(() => grows.id), // null for global thresholds
+  
+  // Parameter configuration
+  parameter: text("parameter").notNull(), // 'temperature', 'humidity', 'ph', 'co2', etc.
+  unit: text("unit").notNull(),
+  growStage: text("grow_stage"), // 'seedling', 'vegetative', 'flowering', 'all'
+  strain: text("strain"), // strain-specific thresholds
+  
+  // Threshold values
+  minValue: decimal("min_value", { precision: 10, scale: 3 }),
+  maxValue: decimal("max_value", { precision: 10, scale: 3 }),
+  optimalMin: decimal("optimal_min", { precision: 10, scale: 3 }),
+  optimalMax: decimal("optimal_max", { precision: 10, scale: 3 }),
+  
+  // Alert configuration
+  alertEnabled: boolean("alert_enabled").default(true),
+  alertSeverity: text("alert_severity").default("medium"), // 'low', 'medium', 'high'
+  triggerDuration: integer("trigger_duration").default(15), // minutes before triggering
+  
+  // System flags
+  isDefault: boolean("is_default").default(false), // system defaults vs user custom
+  isActive: boolean("is_active").default(true),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insightAnalytics = pgTable("insight_analytics", {
+  id: serial("id").primaryKey(),
+  accountId: integer("account_id").notNull().references(() => accounts.id),
+  insightId: integer("insight_id").notNull().references(() => aiInsights.id),
+  
+  // Analytics tracking
+  viewCount: integer("view_count").default(0),
+  actionTaken: boolean("action_taken").default(false),
+  timeToAction: integer("time_to_action"), // minutes from insight to action
+  outcomeSuccess: boolean("outcome_success"),
+  impactScore: decimal("impact_score", { precision: 3, scale: 2 }), // 0-1 measured impact
+  
+  // Performance metrics
+  accuracyRating: integer("accuracy_rating"), // 1-5 user rating of insight accuracy
+  helpfulnessRating: integer("helpfulness_rating"), // 1-5 user rating of helpfulness
+  falsePositive: boolean("false_positive").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations
+export const aiInsightsRelations = relations(aiInsights, ({ one, many }) => ({
+  account: one(accounts, {
+    fields: [aiInsights.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [aiInsights.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [aiInsights.growId],
+    references: [grows.id],
+  }),
+  analytics: many(insightAnalytics),
+}));
+
+export const parameterThresholdsRelations = relations(parameterThresholds, ({ one }) => ({
+  account: one(accounts, {
+    fields: [parameterThresholds.accountId],
+    references: [accounts.id],
+  }),
+  user: one(users, {
+    fields: [parameterThresholds.userId],
+    references: [users.id],
+  }),
+  grow: one(grows, {
+    fields: [parameterThresholds.growId],
+    references: [grows.id],
+  }),
+}));
+
+export const insightAnalyticsRelations = relations(insightAnalytics, ({ one }) => ({
+  account: one(accounts, {
+    fields: [insightAnalytics.accountId],
+    references: [accounts.id],
+  }),
+  insight: one(aiInsights, {
+    fields: [insightAnalytics.insightId],
+    references: [aiInsights.id],
+  }),
+}));
+
+// Insert schemas
+export const insertAiInsightSchema = createInsertSchema(aiInsights).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertParameterThresholdSchema = createInsertSchema(parameterThresholds).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertInsightAnalyticsSchema = createInsertSchema(insightAnalytics).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types
+export type AiInsight = typeof aiInsights.$inferSelect;
+export type InsertAiInsight = z.infer<typeof insertAiInsightSchema>;
+
+export type ParameterThreshold = typeof parameterThresholds.$inferSelect;
+export type InsertParameterThreshold = z.infer<typeof insertParameterThresholdSchema>;
+
+export type InsightAnalytics = typeof insightAnalytics.$inferSelect;
+export type InsertInsightAnalytics = z.infer<typeof insertInsightAnalyticsSchema>;
+
 // AI Assistant Conversation Storage
 export const conversations = pgTable("conversations", {
   id: serial("id").primaryKey(),
