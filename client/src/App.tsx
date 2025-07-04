@@ -40,11 +40,8 @@ function AuthenticatedApp() {
           <Route path="/lighting" component={Lighting} />
           <Route path="/harvest" component={Harvest} />
           <Route path="/plants" component={Plants} />
-          <Route path="/reports" component={Reports} />
-          <Route path="/kpis" component={KPIs} />
           <Route path="/compliance" component={Compliance} />
-          <Route path="/settings" component={Settings} />
-          <Route path="/account" component={AccountSettings} />
+          <Route path="/manage-account" component={AccountSettings} />
           <Route path="/ai-assistant" component={AIAssistant} />
           <Route path="/ai/strain-forecasting" component={StrainForecasting} />
           <Route path="/ai/anomaly-detection" component={AnomalyDetection} />

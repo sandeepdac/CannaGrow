@@ -17,8 +17,7 @@ import {
   AlertTriangle,
   DollarSign,
   CheckCircle,
-  ChevronDown,
-  ChevronRight,
+
   LogOut,
   Copy,
   Sun,
@@ -26,27 +25,24 @@ import {
   Wifi
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 
+// Main cultivation workflow
 const mainNavigation = [
   { name: "Dashboard", href: "/", icon: BarChart3 },
+  { name: "Plants", href: "/plants", icon: Leaf },
   { name: "Rooms & Environment", href: "/environment", icon: Thermometer },
-  { name: "IoT Integration", href: "/iot-integration", icon: Wifi },
   { name: "Lighting", href: "/lighting", icon: Lightbulb },
+  { name: "Harvest", href: "/harvest", icon: ClipboardList },
   { name: "Photosynthesis", href: "/photosynthesis", icon: Sun },
   { name: "Cure Room Management", href: "/cure-room-management", icon: Wind },
-  { name: "Harvest", href: "/harvest", icon: ClipboardList },
-  { name: "Plants", href: "/plants", icon: Leaf },
-  { name: "KPIs", href: "/kpis", icon: TrendingUp },
   { name: "Compliance", href: "/compliance", icon: Shield },
-  { name: "Reports", href: "/reports", icon: FileBarChart },
-  { name: "Account", href: "/account", icon: Building2 },
-  { name: "Settings", href: "/settings", icon: Settings },
+  { name: "IoT Integration", href: "/iot-integration", icon: Wifi },
 ];
 
-const aiFeatures = [
+// AI Partner section
+const aiPartnerFeatures = [
   { name: "AI Assistant", href: "/ai-assistant", icon: Bot },
   { name: "Virtual Twin Replication", href: "/virtual-twins", icon: Copy },
   { name: "Strain Forecasting", href: "/ai/strain-forecasting", icon: Target },
@@ -55,13 +51,14 @@ const aiFeatures = [
   { name: "Compliance Alert AI", href: "/ai/compliance-alerts", icon: CheckCircle },
 ];
 
+// Account management section
+const accountManagement = [
+  { name: "Manage Account", href: "/manage-account", icon: Building2 },
+];
+
 export default function Sidebar() {
   const [location] = useLocation();
-  const [isAIExpanded, setIsAIExpanded] = useState(true);
   const { user, logout } = useAuth();
-
-  // Check if any AI feature is currently active
-  const isAIFeatureActive = aiFeatures.some(item => location === item.href);
 
   const renderNavItem = (item: { name: string; href: string; icon: any }, isSubItem = false) => {
     const Icon = item.icon;
@@ -94,36 +91,30 @@ export default function Sidebar() {
         </div>
       </div>
       
-      <div className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
-        {/* Main navigation */}
-        {mainNavigation.map((item) => renderNavItem(item))}
+      <div className="flex-1 px-4 py-6 space-y-6 overflow-y-auto">
+        {/* Main Cultivation Workflow */}
+        <div className="space-y-1">
+          {mainNavigation.map((item) => renderNavItem(item))}
+        </div>
         
-        {/* AI Features Section */}
-        <div className="pt-2">
-          <button
-            onClick={() => setIsAIExpanded(!isAIExpanded)}
-            className={cn(
-              "flex items-center w-full px-3 py-2 text-sm font-medium rounded-md group",
-              isAIFeatureActive
-                ? "text-white bg-cannabis-500"
-                : "text-gray-600 hover:bg-gray-100"
-            )}
-          >
-            <Brain className="mr-3 h-4 w-4" />
-            <span className="flex-1 text-left">AI Features</span>
-            {isAIExpanded ? (
-              <ChevronDown className="h-4 w-4" />
-            ) : (
-              <ChevronRight className="h-4 w-4" />
-            )}
-          </button>
-          
-          {/* AI Sub-items */}
-          {isAIExpanded && (
-            <div className="mt-1 space-y-1">
-              {aiFeatures.map((item) => renderNavItem(item, true))}
-            </div>
-          )}
+        {/* AI Partner Section */}
+        <div className="space-y-2">
+          <div className="px-3 py-2">
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">AI Partner</h3>
+          </div>
+          <div className="space-y-1">
+            {aiPartnerFeatures.map((item) => renderNavItem(item))}
+          </div>
+        </div>
+
+        {/* Account Management Section */}
+        <div className="space-y-2">
+          <div className="px-3 py-2">
+            <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Manage Account</h3>
+          </div>
+          <div className="space-y-1">
+            {accountManagement.map((item) => renderNavItem(item))}
+          </div>
         </div>
       </div>
       
