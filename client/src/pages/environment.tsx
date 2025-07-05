@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { EnvironmentalReadingForm } from "@/components/forms";
-import { ImportDialog } from "@/components/import";
+// import { ImportDialog } from "@/components/import";
 import { Progress } from "@/components/ui/progress";
 
 export default function Environment() {
@@ -178,20 +178,13 @@ export default function Environment() {
             <p className="text-sm text-gray-600">AI-powered environmental optimization and prescriptive actions</p>
           </div>
           <div className="flex items-center space-x-3">
-            <ImportDialog
-              title="Import Environmental Data"
-              templateName="environmental_readings_template.csv"
-              endpoint="/api/environmental-readings/import"
-              trigger={
-                <Button 
-                  variant="outline" 
-                  className="border-emerald-600 text-emerald-600 hover:bg-emerald-50"
-                >
-                  <Upload className="w-4 h-4 mr-2" />
-                  Import Data
-                </Button>
-              }
-            />
+            <Button 
+              variant="outline" 
+              className="border-emerald-600 text-emerald-600 hover:bg-emerald-50"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Import Data
+            </Button>
             <Button 
               variant="outline" 
               className="border-blue-600 text-blue-600 hover:bg-blue-50"
