@@ -137,3 +137,11 @@ RESTful API endpoints organized by resource:
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+
+### Strategic Direction
+- Focus on prescriptive analytics over descriptive analytics
+- Transform data visualization into actionable guidance
+- Bridge the gap between "what happened" to "what to do next"
+- Prioritize AI-powered recommendations that drive cultivation decisions
+- Emphasize outcome-based grouping (yield optimization, quality enhancement, risk mitigation)
+- User wants conceptualization of UX patterns rather than immediate feature building
