@@ -19,6 +19,14 @@ export default function Lighting() {
     queryKey: ["/api/dashboard/summary"],
   });
 
+  const { data: facilityRooms = [] } = useQuery({
+    queryKey: ["/api/facility/rooms"],
+  });
+
+  const { data: facilityGrows = [] } = useQuery({
+    queryKey: ["/api/facility/grows"],
+  });
+
   const { data: allSchedules = [], isLoading } = useQuery<any[]>({
     queryKey: ["/api/lighting-schedules/all"],
   });
@@ -96,7 +104,8 @@ export default function Lighting() {
     ? allSchedules 
     : allSchedules.filter(schedule => schedule.room === selectedRoom);
 
-  const rooms = [...new Set(allSchedules.map(s => s.room))];
+  // Use facility rooms for consistency across all modules
+  const rooms = facilityRooms;
 
   if (isLoading) {
     return (

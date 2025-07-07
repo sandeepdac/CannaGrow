@@ -2190,6 +2190,58 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Facility Data Endpoints for All Modules
+  app.get("/api/facility/rooms", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const rooms = await db.select({
+        room: grows.room
+      })
+      .from(grows)
+      .where(eq(grows.accountId, req.user.accountId))
+      .groupBy(grows.room)
+      .orderBy(asc(grows.room));
+
+      res.json(rooms.map(r => r.room));
+    } catch (error) {
+      console.error("Error fetching rooms:", error);
+      res.status(500).json({ error: "Failed to fetch rooms" });
+    }
+  });
+
+  app.get("/api/facility/strains", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const strains = await db.select({
+        strain: grows.strain
+      })
+      .from(grows)
+      .where(eq(grows.accountId, req.user.accountId))
+      .groupBy(grows.strain)
+      .orderBy(asc(grows.strain));
+
+      res.json(strains.map(s => s.strain));
+    } catch (error) {
+      console.error("Error fetching strains:", error);
+      res.status(500).json({ error: "Failed to fetch strains" });
+    }
+  });
+
+  app.get("/api/facility/grows", requireAuth, async (req: AuthenticatedRequest, res) => {
+    try {
+      const activeGrows = await db.select()
+      .from(grows)
+      .where(and(
+        eq(grows.accountId, req.user.accountId),
+        eq(grows.isActive, true)
+      ))
+      .orderBy(asc(grows.room), asc(grows.strain));
+
+      res.json(activeGrows);
+    } catch (error) {
+      console.error("Error fetching grows:", error);
+      res.status(500).json({ error: "Failed to fetch grows" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

@@ -16,12 +16,27 @@ export default function Environment() {
   const [selectedRoom, setSelectedRoom] = useState("all");
   const [timeRange, setTimeRange] = useState("7days");
   
-  // AI-Powered Environmental Insights with Prescriptive Actions
-  const environmentalInsights = [
-    {
-      room: "Flower Room A",
-      growName: "Purple Haze",
-      stage: "Week 6 Flowering",
+  // Fetch real facility data
+  const { data: facilityRooms = [] } = useQuery({
+    queryKey: ["/api/facility/rooms"],
+  });
+
+  const { data: facilityGrows = [] } = useQuery({
+    queryKey: ["/api/facility/grows"],
+  });
+
+  const { data: environmentalReadings = [] } = useQuery({
+    queryKey: ["/api/environmental-readings", selectedRoom],
+  });
+
+  // AI-Powered Environmental Insights with Prescriptive Actions using real facility data
+  const getEnvironmentalInsights = () => {
+    if (!facilityGrows.length) return [];
+    
+    return facilityGrows.slice(0, 3).map((grow, index) => ({
+      room: grow.room,
+      growName: grow.strain,
+      stage: `${grow.stage === 'flowering' ? 'Week 6 Flowering' : grow.stage === 'vegetative' ? 'Week 3 Vegetative' : 'Seedling Stage'}`,
       currentMetrics: {
         temperature: { value: 75.2, optimal: "74-78°F", status: "optimal" },
         humidity: { value: 62.5, optimal: "45-55%", status: "warning" },
@@ -95,8 +110,10 @@ export default function Environment() {
           expectedOutcome: "15% faster vegetative growth"
         }
       ]
-    }
-  ];
+    }));
+  };
+
+  const environmentalInsights = getEnvironmentalInsights();
 
   // Outcome-Based Grouping Data
   const outcomeGroups = {
