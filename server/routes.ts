@@ -626,17 +626,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       .limit(limit)
       .offset(offset);
 
-      // Group by plant tag to get latest observation per plant
-      const plantMap = new Map();
-      plants.forEach(row => {
-        const plantKey = `${row.plant_observations.growId}-${row.plant_observations.id}`;
-        if (!plantMap.has(plantKey)) {
-          plantMap.set(plantKey, row);
-        }
-      });
-
-      // Transform data to match frontend expectations
-      const plantsData = Array.from(plantMap.values()).map(row => {
+      // Transform data to match frontend expectations - each observation represents a unique plant
+      const plantsData = plants.map(row => {
         const plant = row.plant_observations;
         const grow = row.grows;
         return {

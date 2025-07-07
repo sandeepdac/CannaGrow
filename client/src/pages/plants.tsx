@@ -422,20 +422,27 @@ export default function Plants() {
                     Previous
                   </Button>
                   <div className="flex items-center space-x-1">
-                    {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
-                      const pageNumber = Math.max(1, Math.min(pagination.totalPages, currentPage - 2 + i));
-                      return (
-                        <Button
-                          key={`page-${pageNumber}-${i}`}
-                          variant={currentPage === pageNumber ? "default" : "outline"}
-                          size="sm"
-                          onClick={() => setCurrentPage(pageNumber)}
-                          className="w-8 h-8 p-0"
-                        >
-                          {pageNumber}
-                        </Button>
-                      );
-                    })}
+                    {(() => {
+                      const totalPages = pagination.totalPages;
+                      const start = Math.max(1, currentPage - 2);
+                      const end = Math.min(totalPages, start + 4);
+                      const pages = [];
+                      
+                      for (let i = start; i <= end; i++) {
+                        pages.push(
+                          <Button
+                            key={`page-${i}`}
+                            variant={currentPage === i ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setCurrentPage(i)}
+                            className="w-8 h-8 p-0"
+                          >
+                            {i}
+                          </Button>
+                        );
+                      }
+                      return pages;
+                    })()}
                   </div>
                   <Button
                     variant="outline"
