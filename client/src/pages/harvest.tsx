@@ -167,14 +167,21 @@ export default function Harvest() {
   const [selectedRooms, setSelectedRooms] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState("overview");
 
-  // Mock query for harvest batches
-  const { data: harvestBatches = mockHarvestBatches, isLoading } = useQuery({
+  // Fetch real harvest batches from database
+  const { data: harvestBatches = [], isLoading: batchesLoading } = useQuery({
     queryKey: ["/api/harvest-batches"],
-    enabled: false // Using mock data for now
   });
 
-  // Type assertion for harvest batches
-  const typedHarvestBatches = harvestBatches as any[];
+  const { data: facilityRooms = [] } = useQuery({
+    queryKey: ["/api/facility/rooms"],
+  });
+
+  const { data: facilityStrains = [] } = useQuery({
+    queryKey: ["/api/facility/strains"],
+  });
+
+  // Use real data instead of mock data
+  const typedHarvestBatches = harvestBatches;
 
   const filteredBatches = typedHarvestBatches.filter((batch: any) => {
     const strainMatch = selectedStrains.length === 0 || selectedStrains[0] === "all" || selectedStrains.includes(batch.strain);
@@ -182,8 +189,9 @@ export default function Harvest() {
     return strainMatch && roomMatch;
   });
 
-  const uniqueStrains = [...new Set(typedHarvestBatches.map((b: any) => b.strain))];
-  const uniqueRooms = [...new Set(typedHarvestBatches.map((b: any) => b.room))];
+  // Use facility data for consistent room/strain options, fall back to batch data
+  const uniqueStrains = facilityStrains.length > 0 ? facilityStrains : [...new Set(typedHarvestBatches.map((b: any) => b.strain))];
+  const uniqueRooms = facilityRooms.length > 0 ? facilityRooms : [...new Set(typedHarvestBatches.map((b: any) => b.room))];
 
   const handleBatchSelection = (batchId: number, checked: boolean) => {
     if (checked) {
@@ -211,7 +219,7 @@ export default function Harvest() {
     }
   };
 
-  if (isLoading) {
+  if (batchesLoading) {
     return (
       <div className="p-6 space-y-6">
         <div className="animate-pulse space-y-4">
