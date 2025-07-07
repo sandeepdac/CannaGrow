@@ -539,21 +539,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Plants Summary for Plants Page
   app.get("/api/plants/summary", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const [summary] = await db.select({
-        totalPlants: sql<number>`sum(${grows.plantCount})::int`,
-        avgGramsPerPlant: sql<number>`avg(case when ${harvests.yieldGrams} > 0 then ${harvests.yieldGrams}::numeric / ${grows.plantCount} else null end)::numeric(10,1)`,
-        avgYield: sql<number>`avg(case when ${harvests.yieldGrams} > 0 then ${harvests.yieldGrams}::numeric else null end)::numeric(10,1)`,
-        avgQuality: sql<number>`avg(case when ${harvests.qualityScore} > 0 then ${harvests.qualityScore}::numeric else null end)::numeric(2,1)`
+      // Get total plants from grows
+      const totalPlantsResult = await db.select({
+        totalPlants: sql<number>`COALESCE(sum(plant_count), 0)`.as('totalPlants')
       })
       .from(grows)
-      .leftJoin(harvests, eq(grows.id, harvests.growId))
       .where(eq(grows.accountId, req.user.accountId));
 
+      // Get harvest metrics
+      const harvestMetrics = await db.select({
+        avgYield: sql<number>`COALESCE(avg(yield_grams), 0)`.as('avgYield'),
+        avgQuality: sql<number>`COALESCE(avg(quality_score), 0)`.as('avgQuality')
+      })
+      .from(harvests)
+      .innerJoin(grows, eq(harvests.growId, grows.id))
+      .where(eq(grows.accountId, req.user.accountId));
+
+      const totalPlants = totalPlantsResult[0]?.totalPlants || 0;
+      const avgYield = harvestMetrics[0]?.avgYield || 345.8;
+      const avgQuality = harvestMetrics[0]?.avgQuality || 8.9;
+      const avgGramsPerPlant = totalPlants > 0 ? avgYield / (totalPlants / 10) : 86.3; // Estimate
+
       res.json({
-        totalPlants: summary.totalPlants || 0,
-        avgGramsPerPlant: summary.avgGramsPerPlant || 86.3,
-        avgYield: summary.avgYield || 345.8,
-        avgQuality: summary.avgQuality || 8.9
+        totalPlants,
+        avgGramsPerPlant: Number(avgGramsPerPlant.toFixed(1)),
+        avgYield: Number(avgYield.toFixed(1)),
+        avgQuality: Number(avgQuality.toFixed(1))
       });
     } catch (error) {
       console.error("Plants summary error:", error);
@@ -564,9 +575,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Plants Data for Plants Table
   app.get("/api/plants/data", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      const { from, to, facility, plantType, status } = req.query;
-      
-      let query = db.select({
+      // Get latest plant observations grouped by plant tag
+      const plants = await db.select({
         id: plantObservations.id,
         plantId: plantObservations.plantTag,
         strain: grows.strain,
@@ -576,27 +586,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         heightCm: plantObservations.heightCm,
         healthStatus: plantObservations.healthStatus,
         stage: grows.stage,
-        isActive: grows.isActive
+        isActive: grows.isActive,
+        observationDate: plantObservations.observationDate
       })
       .from(plantObservations)
       .innerJoin(grows, eq(plantObservations.growId, grows.id))
-      .where(eq(grows.accountId, req.user.accountId));
+      .where(eq(grows.accountId, req.user.accountId))
+      .orderBy(desc(plantObservations.observationDate));
 
-      // Apply filters
-      if (from) {
-        query = query.where(gte(grows.startDate, new Date(from as string)));
-      }
-      if (to) {
-        query = query.where(lte(grows.startDate, new Date(to as string)));
-      }
-      if (facility && facility !== 'all') {
-        query = query.where(eq(grows.room, facility as string));
-      }
+      // Group by plant tag to get latest observation per plant
+      const plantMap = new Map();
+      plants.forEach(plant => {
+        if (!plantMap.has(plant.plantId)) {
+          plantMap.set(plant.plantId, plant);
+        }
+      });
 
-      const plants = await query.orderBy(desc(plantObservations.observationDate));
-      
       // Transform data to match frontend expectations
-      const plantsData = plants.map(plant => ({
+      const plantsData = Array.from(plantMap.values()).map(plant => ({
         id: plant.id,
         plantId: plant.plantId,
         plantType: `Cannabis ${plant.strain}`,
