@@ -48,118 +48,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { HarvestBatchForm } from "@/components/forms";
 import { ImportDialog } from "@/components/import";
 
-// Mock data based on Excel structure
-const mockHarvestBatches = [
-  {
-    id: 1,
-    batchNumber: "HB-2024-001",
-    strain: "OG Kush",
-    plantCount: 48,
-    harvestDate: "2024-01-15",
-    room: "Room A",
-    section: "A1",
-    wetWeight: 2450.50,
-    dryWeight: 612.63,
-    trimmedWeight: 551.37,
-    usableWeight: 490.24,
-    wasteWeight: 61.13,
-    moistureContent: 11.2,
-    quality: "Premium",
-    thcContent: 22.8,
-    cbdContent: 0.8,
-    harvestTechnician: "John Smith",
-    status: "completed"
-  },
-  {
-    id: 2,
-    batchNumber: "HB-2024-002", 
-    strain: "Blue Dream",
-    plantCount: 36,
-    harvestDate: "2024-01-22",
-    room: "Room B",
-    section: "B2",
-    wetWeight: 1890.25,
-    dryWeight: 472.56,
-    trimmedWeight: 425.30,
-    usableWeight: 382.77,
-    wasteWeight: 42.53,
-    moistureContent: 10.8,
-    quality: "Good",
-    thcContent: 20.4,
-    cbdContent: 1.2,
-    harvestTechnician: "Sarah Johnson",
-    status: "completed"
-  },
-  {
-    id: 3,
-    batchNumber: "HB-2024-003",
-    strain: "White Widow",
-    plantCount: 60,
-    harvestDate: "2024-02-01",
-    room: "Room C",
-    section: "C1",
-    wetWeight: 3120.75,
-    dryWeight: 780.19,
-    trimmedWeight: 702.17,
-    usableWeight: 631.95,
-    wasteWeight: 70.22,
-    moistureContent: 12.1,
-    quality: "Premium", 
-    thcContent: 24.2,
-    cbdContent: 0.6,
-    harvestTechnician: "Mike Davis",
-    status: "active"
-  }
-];
-
-const mockPlantData = [
-  {
-    id: 1,
-    batchId: 1,
-    plantId: "P-001",
-    plantPosition: "A1-01",
-    wetWeight: 51.05,
-    dryWeight: 12.76,
-    trimmedWeight: 11.48,
-    heightCm: 125.5,
-    budDensity: "Dense",
-    trichomeColor: "Cloudy",
-    qualityGrade: "A+",
-    defects: []
-  },
-  {
-    id: 2,
-    batchId: 1,
-    plantId: "P-002", 
-    plantPosition: "A1-02",
-    wetWeight: 48.22,
-    dryWeight: 12.06,
-    trimmedWeight: 10.85,
-    heightCm: 118.2,
-    budDensity: "Medium",
-    trichomeColor: "Cloudy",
-    qualityGrade: "A",
-    defects: ["Light burn"]
-  },
-  // Add more plants...
-];
-
-// Mock BPT data for charts
-const mockBptData = [
-  { batch: "HB-001", lowStress: 82, mediumStress: 45, highStress: 23 },
-  { batch: "HB-002", lowStress: 76, mediumStress: 38, highStress: 18 },
-  { batch: "HB-003", lowStress: 88, mediumStress: 52, highStress: 31 }
-];
-
-// Mock inputs data for line chart
-const mockInputsData = [
-  { week: "Week 1", nutrients: 45, water: 32, electricity: 28, labor: 38 },
-  { week: "Week 2", nutrients: 52, water: 38, electricity: 31, labor: 42 },
-  { week: "Week 3", nutrients: 48, water: 35, electricity: 29, labor: 36 },
-  { week: "Week 4", nutrients: 58, water: 42, electricity: 34, labor: 45 },
-  { week: "Week 5", nutrients: 55, water: 39, electricity: 32, labor: 41 },
-  { week: "Week 6", nutrients: 62, water: 45, electricity: 36, labor: 48 }
-];
+// All harvest data now comes from database - no mock data
 
 export default function Harvest() {
   const [selectedBatches, setSelectedBatches] = useState<number[]>([]);
@@ -484,23 +373,28 @@ export default function Harvest() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mockPlantData.map((plant) => (
-                    <TableRow key={plant.id}>
-                      <TableCell className="font-medium">{plant.plantId}</TableCell>
-                      <TableCell>{plant.plantPosition}</TableCell>
-                      <TableCell>{plant.wetWeight.toFixed(1)}</TableCell>
-                      <TableCell>{plant.dryWeight.toFixed(1)}</TableCell>
-                      <TableCell>{plant.trimmedWeight.toFixed(1)}</TableCell>
-                      <TableCell>{plant.heightCm}</TableCell>
-                      <TableCell>{plant.budDensity}</TableCell>
-                      <TableCell>{plant.trichomeColor}</TableCell>
+                  {/* Plant data will be fetched from database when individual plant tracking is implemented */}
+                  {filteredBatches.length === 0 ? (
+                    <div className="text-center text-gray-500 py-8">
+                      No plant data available. Add harvest batches to view individual plant reports.
+                    </div>
+                  ) : filteredBatches.slice(0, 10).map((batch: any, index: number) => (
+                    <TableRow key={batch.id || index}>
+                      <TableCell className="font-medium">PLT-{batch.batchNumber || index + 1}</TableCell>
+                      <TableCell>Individual plant tracking not yet implemented</TableCell>
+                      <TableCell>N/A</TableCell>
+                      <TableCell>N/A</TableCell>
+                      <TableCell>N/A</TableCell>
+                      <TableCell>N/A</TableCell>
+                      <TableCell>N/A</TableCell>
+                      <TableCell>N/A</TableCell>
                       <TableCell>
-                        <Badge className="bg-green-500 text-white">
-                          {plant.qualityGrade}
+                        <Badge className="bg-gray-500 text-white">
+                          N/A
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        {plant.defects.length > 0 ? plant.defects.join(", ") : "None"}
+                        Individual plant data will come from database
                       </TableCell>
                     </TableRow>
                   ))}
@@ -522,7 +416,11 @@ export default function Harvest() {
             <CardContent>
               <div className="h-96">
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={mockInputsData}>
+                  <LineChart data={filteredBatches.length === 0 ? [] : [
+                    { week: "Week 1", nutrients: 0, water: 0, electricity: 0, labor: 0 },
+                    { week: "Week 2", nutrients: 0, water: 0, electricity: 0, labor: 0 },
+                    { week: "No Data", nutrients: 0, water: 0, electricity: 0, labor: 0 }
+                  ]}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="week" />
                     <YAxis />
@@ -575,7 +473,9 @@ export default function Harvest() {
             <CardContent>
               <div className="h-96">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={mockBptData}>
+                  <BarChart data={filteredBatches.length === 0 ? [] : [
+                    { batch: "No Data", lowStress: 0, mediumStress: 0, highStress: 0 }
+                  ]}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="batch" />
                     <YAxis />
