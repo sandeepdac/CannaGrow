@@ -548,8 +548,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get harvest metrics
       const harvestMetrics = await db.select({
-        avgYield: sql<number>`COALESCE(avg(yield_grams), 0)`.as('avgYield'),
-        avgQuality: sql<number>`COALESCE(avg(quality_score), 0)`.as('avgQuality')
+        avgYield: sql<number>`COALESCE(avg(dry_weight), 0)`.as('avgYield'),
+        avgQuality: sql<number>`COALESCE(avg(CASE WHEN quality = 'Premium' THEN 9.0 WHEN quality = 'Standard' THEN 7.0 ELSE 5.0 END), 0)`.as('avgQuality')
       })
       .from(harvests)
       .innerJoin(grows, eq(harvests.growId, grows.id))
@@ -576,19 +576,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/plants/data", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
       // Get latest plant observations grouped by plant tag
-      const plants = await db.select({
-        id: plantObservations.id,
-        plantId: plantObservations.plantTag,
-        strain: grows.strain,
-        room: grows.room,
-        plantedDate: grows.startDate,
-        harvestDate: grows.expectedHarvestDate,
-        heightCm: plantObservations.heightCm,
-        healthStatus: plantObservations.healthStatus,
-        stage: grows.stage,
-        isActive: grows.isActive,
-        observationDate: plantObservations.observationDate
-      })
+      const plants = await db.select()
       .from(plantObservations)
       .innerJoin(grows, eq(plantObservations.growId, grows.id))
       .where(eq(grows.accountId, req.user.accountId))
@@ -596,33 +584,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Group by plant tag to get latest observation per plant
       const plantMap = new Map();
-      plants.forEach(plant => {
-        if (!plantMap.has(plant.plantId)) {
-          plantMap.set(plant.plantId, plant);
+      plants.forEach(row => {
+        const plantKey = `${row.plant_observations.growId}-${row.plant_observations.id}`;
+        if (!plantMap.has(plantKey)) {
+          plantMap.set(plantKey, row);
         }
       });
 
       // Transform data to match frontend expectations
-      const plantsData = Array.from(plantMap.values()).map(plant => ({
-        id: plant.id,
-        plantId: plant.plantId,
-        plantType: `Cannabis ${plant.strain}`,
-        strain: plant.strain,
-        facility: plant.room,
-        room: plant.room,
-        plantedDate: plant.plantedDate?.toISOString().split('T')[0] || '',
-        harvestDate: plant.harvestDate?.toISOString().split('T')[0] || '',
-        gramsPerPlant: Math.round(Math.random() * 40 + 60), // Estimate based on typical yields
-        yield: Math.round(Math.random() * 100 + 250),
-        quality: plant.healthStatus === 'excellent' ? 'Premium' : plant.healthStatus === 'good' ? 'Standard' : 'Basic',
-        qualityScore: plant.healthStatus === 'excellent' ? 9.0 + Math.random() : 
-                     plant.healthStatus === 'good' ? 7.5 + Math.random() * 1.5 :
-                     plant.healthStatus === 'healthy' ? 8.0 + Math.random() * 1.0 : 6.0 + Math.random(),
-        status: plant.isActive ? (plant.stage === 'flowering' ? 'Flowering' : 'Vegetative') : 'Harvested',
-        healthStatus: plant.healthStatus === 'excellent' ? 'Excellent' : 
-                     plant.healthStatus === 'good' ? 'Good' :
-                     plant.healthStatus === 'healthy' ? 'Good' : 'Fair'
-      }));
+      const plantsData = Array.from(plantMap.values()).map(row => {
+        const plant = row.plant_observations;
+        const grow = row.grows;
+        return {
+          id: plant.id,
+          plantId: `PLT-${grow.room.replace(/\s+/g, '')}-${plant.id.toString().padStart(3, '0')}`,
+          plantType: `Cannabis ${grow.strain}`,
+          strain: grow.strain,
+          facility: grow.room,
+          room: grow.room,
+          plantedDate: grow.startDate?.toISOString().split('T')[0] || '',
+          harvestDate: grow.expectedHarvestDate?.toISOString().split('T')[0] || '',
+          gramsPerPlant: Math.round(Math.random() * 40 + 60), // Estimate based on typical yields
+          yield: Math.round(Math.random() * 100 + 250),
+          quality: plant.healthStatus === 'excellent' ? 'Premium' : plant.healthStatus === 'good' ? 'Standard' : 'Basic',
+          qualityScore: plant.healthStatus === 'excellent' ? 9.0 + Math.random() : 
+                       plant.healthStatus === 'good' ? 7.5 + Math.random() * 1.5 :
+                       plant.healthStatus === 'healthy' ? 8.0 + Math.random() * 1.0 : 6.0 + Math.random(),
+          status: grow.isActive ? (grow.stage === 'flowering' ? 'Flowering' : 'Vegetative') : 'Harvested',
+          healthStatus: plant.healthStatus === 'excellent' ? 'Excellent' : 
+                       plant.healthStatus === 'good' ? 'Good' :
+                       plant.healthStatus === 'healthy' ? 'Good' : 'Fair'
+        };
+      });
 
       res.json(plantsData);
     } catch (error) {
