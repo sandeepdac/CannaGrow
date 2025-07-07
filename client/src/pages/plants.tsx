@@ -44,9 +44,12 @@ export default function Plants() {
   });
 
   // Fetch plants data with filters
-  const { data: plantsData = [], isLoading: plantsLoading } = useQuery({
+  const { data: plantsResponse, isLoading: plantsLoading } = useQuery({
     queryKey: ["/api/plants/data", { from: fromDate, to: toDate, facility: selectedFacility, plantType: selectedPlantType, status: selectedStatus }],
   });
+
+  const plantsData = plantsResponse?.data || [];
+  const pagination = plantsResponse?.pagination;
 
   // Filter data based on search term
   const filteredData = plantsData.filter((plant: PlantData) => {

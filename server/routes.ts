@@ -555,9 +555,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       .innerJoin(grows, eq(harvests.growId, grows.id))
       .where(eq(grows.accountId, req.user.accountId));
 
-      const totalPlants = totalPlantsResult[0]?.totalPlants || 0;
-      const avgYield = harvestMetrics[0]?.avgYield || 345.8;
-      const avgQuality = harvestMetrics[0]?.avgQuality || 8.9;
+      const totalPlants = Number(totalPlantsResult[0]?.totalPlants) || 0;
+      const avgYield = Number(harvestMetrics[0]?.avgYield) || 345.8;
+      const avgQuality = Number(harvestMetrics[0]?.avgQuality) || 8.9;
       const avgGramsPerPlant = totalPlants > 0 ? avgYield / (totalPlants / 10) : 86.3; // Estimate
 
       res.json({
@@ -575,12 +575,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Plants Data for Plants Table
   app.get("/api/plants/data", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      // Get latest plant observations grouped by plant tag
+      // Get pagination parameters
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 100;
+      const offset = (page - 1) * limit;
+
+      // Get latest plant observations with pagination
       const plants = await db.select()
       .from(plantObservations)
       .innerJoin(grows, eq(plantObservations.growId, grows.id))
       .where(eq(grows.accountId, req.user.accountId))
-      .orderBy(desc(plantObservations.observationDate));
+      .orderBy(desc(plantObservations.observationDate))
+      .limit(limit)
+      .offset(offset);
 
       // Group by plant tag to get latest observation per plant
       const plantMap = new Map();
@@ -617,7 +624,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       });
 
-      res.json(plantsData);
+      // Get total count for pagination
+      const totalCount = await db.select({
+        count: sql<number>`count(*)`
+      })
+      .from(plantObservations)
+      .innerJoin(grows, eq(plantObservations.growId, grows.id))
+      .where(eq(grows.accountId, req.user.accountId));
+
+      res.json({
+        data: plantsData,
+        pagination: {
+          page,
+          limit,
+          total: Number(totalCount[0]?.count) || 0,
+          totalPages: Math.ceil((Number(totalCount[0]?.count) || 0) / limit)
+        }
+      });
     } catch (error) {
       console.error("Plants data error:", error);
       res.status(500).json({ error: "Failed to fetch plants data" });
