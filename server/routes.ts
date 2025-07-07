@@ -13,7 +13,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { z } from "zod";
 import { db } from "./db";
-import { and, eq, desc, asc, isNotNull, sql, gte, lte } from "drizzle-orm";
+import { and, eq, desc, asc, isNotNull, sql, gte, lte, or, ilike } from "drizzle-orm";
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -575,16 +575,53 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Plants Data for Plants Table
   app.get("/api/plants/data", requireAuth, async (req: AuthenticatedRequest, res) => {
     try {
-      // Get pagination parameters
+      // Get pagination and filter parameters
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 100;
       const offset = (page - 1) * limit;
+      const search = req.query.search as string;
+      const facility = req.query.facility as string;
+      const status = req.query.status as string;
+      const from = req.query.from as string;
+      const to = req.query.to as string;
 
-      // Get latest plant observations with pagination
+      // Build where conditions
+      const conditions = [eq(grows.accountId, req.user.accountId)];
+      
+      if (search) {
+        conditions.push(
+          or(
+            ilike(grows.strain, `%${search}%`),
+            ilike(grows.room, `%${search}%`)
+          )
+        );
+      }
+      
+      if (facility && facility !== 'all') {
+        conditions.push(ilike(grows.room, `%${facility}%`));
+      }
+      
+      if (status && status !== 'all') {
+        if (status === 'Active') {
+          conditions.push(eq(grows.isActive, true));
+        } else if (status === 'Harvested') {
+          conditions.push(eq(grows.isActive, false));
+        }
+      }
+      
+      if (from) {
+        conditions.push(gte(plantObservations.observationDate, new Date(from)));
+      }
+      
+      if (to) {
+        conditions.push(lte(plantObservations.observationDate, new Date(to)));
+      }
+
+      // Get latest plant observations with pagination and filters
       const plants = await db.select()
       .from(plantObservations)
       .innerJoin(grows, eq(plantObservations.growId, grows.id))
-      .where(eq(grows.accountId, req.user.accountId))
+      .where(and(...conditions))
       .orderBy(desc(plantObservations.observationDate))
       .limit(limit)
       .offset(offset);
@@ -624,13 +661,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
       });
 
-      // Get total count for pagination
+      // Get total count for pagination with same filters
       const totalCount = await db.select({
         count: sql<number>`count(*)`
       })
       .from(plantObservations)
       .innerJoin(grows, eq(plantObservations.growId, grows.id))
-      .where(eq(grows.accountId, req.user.accountId));
+      .where(and(...conditions));
 
       res.json({
         data: plantsData,

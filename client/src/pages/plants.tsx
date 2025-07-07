@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,19 +37,35 @@ export default function Plants() {
   const [selectedFacility, setSelectedFacility] = useState("all");
   const [selectedPlantType, setSelectedPlantType] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize] = useState(100);
 
   // Fetch plants summary data
   const { data: summary, isLoading: summaryLoading } = useQuery({
     queryKey: ["/api/plants/summary"],
   });
 
-  // Fetch plants data with filters
+  // Fetch plants data with filters and pagination
   const { data: plantsResponse, isLoading: plantsLoading } = useQuery({
-    queryKey: ["/api/plants/data", { from: fromDate, to: toDate, facility: selectedFacility, plantType: selectedPlantType, status: selectedStatus }],
+    queryKey: ["/api/plants/data", { 
+      page: currentPage,
+      limit: pageSize,
+      search: searchTerm,
+      from: fromDate, 
+      to: toDate, 
+      facility: selectedFacility, 
+      plantType: selectedPlantType, 
+      status: selectedStatus 
+    }],
   });
 
   const plantsData = plantsResponse?.data || [];
   const pagination = plantsResponse?.pagination;
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, fromDate, toDate, selectedFacility, selectedPlantType, selectedStatus]);
 
   // Filter data based on search term
   const filteredData = plantsData.filter((plant: PlantData) => {
@@ -334,7 +350,7 @@ export default function Plants() {
         {/* Plant Data Table */}
         <Card>
           <CardHeader>
-            <CardTitle>Plant Data ({filteredData.length} plants)</CardTitle>
+            <CardTitle>Plant Data ({pagination?.total || plantsData.length} plants)</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -389,6 +405,49 @@ export default function Plants() {
                 </TableBody>
               </Table>
             </div>
+            
+            {/* Pagination Controls */}
+            {pagination && (
+              <div className="flex items-center justify-between mt-4">
+                <div className="text-sm text-muted-foreground">
+                  Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, pagination.total)} of {pagination.total} plants
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                    disabled={currentPage <= 1}
+                  >
+                    Previous
+                  </Button>
+                  <div className="flex items-center space-x-1">
+                    {Array.from({ length: Math.min(5, pagination.totalPages) }, (_, i) => {
+                      const pageNumber = Math.max(1, Math.min(pagination.totalPages, currentPage - 2 + i));
+                      return (
+                        <Button
+                          key={`page-${pageNumber}-${i}`}
+                          variant={currentPage === pageNumber ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setCurrentPage(pageNumber)}
+                          className="w-8 h-8 p-0"
+                        >
+                          {pageNumber}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCurrentPage(Math.min(pagination.totalPages, currentPage + 1))}
+                    disabled={currentPage >= pagination.totalPages}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
