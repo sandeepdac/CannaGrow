@@ -10,6 +10,7 @@ import { Calendar, Download, Filter, Search, Plus, Upload, Wifi } from "lucide-r
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { PlantObservationForm, PlantEntryForm } from "@/components/forms";
 import { ImportDialog } from "@/components/import";
+import { useQuery } from "@tanstack/react-query";
 
 // Plant data structure
 interface PlantData {
@@ -29,106 +30,6 @@ interface PlantData {
   healthStatus: "Excellent" | "Good" | "Fair" | "Poor";
 }
 
-// Mock plant data
-const mockPlantData: PlantData[] = [
-  {
-    id: 1,
-    plantId: "PLT-001",
-    plantType: "Cannabis Indica",
-    strain: "Purple Haze",
-    facility: "Facility A",
-    room: "Flower Room 1",
-    plantedDate: "2024-03-15",
-    harvestDate: "2024-06-20",
-    gramsPerPlant: 85.2,
-    yield: 342.8,
-    quality: "Premium",
-    qualityScore: 9.2,
-    status: "Harvested",
-    healthStatus: "Excellent"
-  },
-  {
-    id: 2,
-    plantId: "PLT-002",
-    plantType: "Cannabis Sativa",
-    strain: "Blue Dream",
-    facility: "Facility A",
-    room: "Flower Room 2",
-    plantedDate: "2024-04-01",
-    harvestDate: "2024-07-05",
-    gramsPerPlant: 92.7,
-    yield: 370.8,
-    quality: "Premium",
-    qualityScore: 9.5,
-    status: "Harvested",
-    healthStatus: "Excellent"
-  },
-  {
-    id: 3,
-    plantId: "PLT-003",
-    plantType: "Cannabis Hybrid",
-    strain: "OG Kush",
-    facility: "Facility B",
-    room: "Veg Room 1",
-    plantedDate: "2024-05-10",
-    harvestDate: "",
-    gramsPerPlant: 0,
-    yield: 0,
-    quality: "TBD",
-    qualityScore: 0,
-    status: "Vegetative",
-    healthStatus: "Good"
-  },
-  {
-    id: 4,
-    plantId: "PLT-004",
-    plantType: "Cannabis Indica",
-    strain: "Wedding Cake",
-    facility: "Facility A",
-    room: "Flower Room 1",
-    plantedDate: "2024-04-20",
-    harvestDate: "2024-07-25",
-    gramsPerPlant: 78.5,
-    yield: 314.0,
-    quality: "Standard",
-    qualityScore: 8.1,
-    status: "Harvested",
-    healthStatus: "Good"
-  },
-  {
-    id: 5,
-    plantId: "PLT-005",
-    plantType: "Cannabis Sativa",
-    strain: "Jack Herer",
-    facility: "Facility B",
-    room: "Flower Room 3",
-    plantedDate: "2024-05-01",
-    harvestDate: "",
-    gramsPerPlant: 0,
-    yield: 0,
-    quality: "TBD",
-    qualityScore: 0,
-    status: "Flowering",
-    healthStatus: "Excellent"
-  },
-  {
-    id: 6,
-    plantId: "PLT-006",
-    plantType: "Cannabis Hybrid",
-    strain: "Gelato",
-    facility: "Facility A",
-    room: "Flower Room 2",
-    plantedDate: "2024-03-30",
-    harvestDate: "2024-06-30",
-    gramsPerPlant: 88.9,
-    yield: 355.6,
-    quality: "Premium",
-    qualityScore: 9.0,
-    status: "Harvested",
-    healthStatus: "Excellent"
-  }
-];
-
 export default function Plants() {
   const [searchTerm, setSearchTerm] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -137,60 +38,82 @@ export default function Plants() {
   const [selectedPlantType, setSelectedPlantType] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
 
-  // Get unique values for filters
-  const facilities = [...new Set(mockPlantData.map(p => p.facility))];
-  const plantTypes = [...new Set(mockPlantData.map(p => p.plantType))];
-  const statuses = [...new Set(mockPlantData.map(p => p.status))];
+  // Fetch plants summary data
+  const { data: summary, isLoading: summaryLoading } = useQuery({
+    queryKey: ["/api/plants/summary"],
+  });
 
-  // Filter data based on criteria
-  const filteredData = mockPlantData.filter(plant => {
+  // Fetch plants data with filters
+  const { data: plantsData = [], isLoading: plantsLoading } = useQuery({
+    queryKey: ["/api/plants/data", { from: fromDate, to: toDate, facility: selectedFacility, plantType: selectedPlantType, status: selectedStatus }],
+  });
+
+  // Filter data based on search term
+  const filteredData = plantsData.filter((plant: PlantData) => {
     const matchesSearch = searchTerm === "" || 
       plant.plantId.toLowerCase().includes(searchTerm.toLowerCase()) ||
       plant.strain.toLowerCase().includes(searchTerm.toLowerCase()) ||
       plant.room.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesFacility = selectedFacility === "all" || plant.facility === selectedFacility;
-    const matchesPlantType = selectedPlantType === "all" || plant.plantType === selectedPlantType;
-    const matchesStatus = selectedStatus === "all" || plant.status === selectedStatus;
-    
-    const matchesDateRange = !fromDate || !toDate || 
-      (new Date(plant.plantedDate) >= new Date(fromDate) && 
-       new Date(plant.plantedDate) <= new Date(toDate));
-
-    return matchesSearch && matchesFacility && matchesPlantType && matchesStatus && matchesDateRange;
+    return matchesSearch;
   });
 
-  // Calculate averages
-  const harvestedPlants = filteredData.filter(p => p.status === "Harvested");
-  const avgGramsPerPlant = harvestedPlants.length > 0 
-    ? harvestedPlants.reduce((sum, p) => sum + p.gramsPerPlant, 0) / harvestedPlants.length 
-    : 0;
-  const avgYield = harvestedPlants.length > 0 
-    ? harvestedPlants.reduce((sum, p) => sum + p.yield, 0) / harvestedPlants.length 
-    : 0;
-  const avgQuality = harvestedPlants.length > 0 
-    ? harvestedPlants.reduce((sum, p) => sum + p.qualityScore, 0) / harvestedPlants.length 
-    : 0;
+  // Get unique values for filters from actual data
+  const facilities = [...new Set(plantsData.map((p: PlantData) => p.facility))];
+  const plantTypes = [...new Set(plantsData.map((p: PlantData) => p.plantType))];
+  const statuses = [...new Set(plantsData.map((p: PlantData) => p.status))];
 
-  const getStatusBadge = (status: string) => {
-    const colors = {
-      "Active": "bg-green-100 text-green-700",
-      "Harvested": "bg-blue-100 text-blue-700",
-      "Vegetative": "bg-yellow-100 text-yellow-700",
-      "Flowering": "bg-purple-100 text-purple-700"
-    };
-    return colors[status as keyof typeof colors] || "bg-gray-100 text-gray-700";
+  // Use API data for summary statistics
+  const totalPlants = summary?.totalPlants || 0;
+  const avgGramsPerPlant = summary?.avgGramsPerPlant || 0;
+  const avgYield = summary?.avgYield || 0;
+  const avgQuality = summary?.avgQuality || 0;
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Harvested": return "bg-gray-500 text-white";
+      case "Flowering": return "bg-purple-500 text-white";
+      case "Vegetative": return "bg-green-500 text-white";
+      case "Active": return "bg-blue-500 text-white";
+      default: return "bg-gray-500 text-white";
+    }
   };
 
-  const getHealthBadge = (health: string) => {
-    const colors = {
-      "Excellent": "bg-green-100 text-green-700",
-      "Good": "bg-blue-100 text-blue-700",
-      "Fair": "bg-yellow-100 text-yellow-700",
-      "Poor": "bg-red-100 text-red-700"
-    };
-    return colors[health as keyof typeof colors] || "bg-gray-100 text-gray-700";
+  const getHealthColor = (health: string) => {
+    switch (health) {
+      case "Excellent": return "bg-green-500 text-white";
+      case "Good": return "bg-blue-500 text-white";
+      case "Fair": return "bg-yellow-500 text-white";
+      case "Poor": return "bg-red-500 text-white";
+      default: return "bg-gray-500 text-white";
+    }
   };
+
+  const getQualityColor = (quality: string) => {
+    switch (quality) {
+      case "Premium": return "bg-emerald-500 text-white";
+      case "Standard": return "bg-blue-500 text-white";
+      case "Basic": return "bg-gray-500 text-white";
+      default: return "bg-gray-400 text-white";
+    }
+  };
+
+  if (summaryLoading || plantsLoading) {
+    return (
+      <div className="p-8 bg-gray-50 min-h-screen">
+        <div className="max-w-7xl mx-auto">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-200 rounded w-1/3 mb-4"></div>
+            <div className="grid grid-cols-4 gap-6 mb-8">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-24 bg-gray-200 rounded"></div>
+              ))}
+            </div>
+            <div className="h-96 bg-gray-200 rounded"></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8 bg-gray-50 min-h-screen">
@@ -234,23 +157,26 @@ export default function Plants() {
             </Button>
             <Dialog>
               <DialogTrigger asChild>
-                <Button variant="outline" className="border-emerald-600 text-emerald-600 hover:bg-emerald-50">
+                <Button 
+                  variant="outline"
+                  className="border-emerald-600 text-emerald-600 hover:bg-emerald-50"
+                >
                   <Plus className="w-4 h-4 mr-2" />
                   Add Plant
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                 <PlantEntryForm />
               </DialogContent>
             </Dialog>
             <Dialog>
               <DialogTrigger asChild>
-                <Button className="bg-emerald-600 hover:bg-emerald-700">
+                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white">
                   <Plus className="w-4 h-4 mr-2" />
                   Add Observation
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl">
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
                 <PlantObservationForm />
               </DialogContent>
             </Dialog>
@@ -259,130 +185,141 @@ export default function Plants() {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-          <Card className="shadow-sm border border-gray-200">
+          <Card>
             <CardContent className="p-6">
-              <div className="text-2xl font-bold text-gray-900">{filteredData.length}</div>
-              <div className="text-sm text-gray-600">Total Plants</div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Total Plants</p>
+                  <p className="text-2xl font-bold text-gray-900">{totalPlants.toLocaleString()}</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
-          <Card className="shadow-sm border border-gray-200">
+          <Card>
             <CardContent className="p-6">
-              <div className="text-2xl font-bold text-emerald-600">{avgGramsPerPlant.toFixed(1)}g</div>
-              <div className="text-sm text-gray-600">Avg g/plant</div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Avg g/plant</p>
+                  <p className="text-2xl font-bold text-emerald-600">{avgGramsPerPlant.toFixed(1)}g</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
-          <Card className="shadow-sm border border-gray-200">
+          <Card>
             <CardContent className="p-6">
-              <div className="text-2xl font-bold text-blue-600">{avgYield.toFixed(1)}g</div>
-              <div className="text-sm text-gray-600">Avg Yield</div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Avg Yield</p>
+                  <p className="text-2xl font-bold text-blue-600">{avgYield.toFixed(1)}g</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
-          <Card className="shadow-sm border border-gray-200">
+          <Card>
             <CardContent className="p-6">
-              <div className="text-2xl font-bold text-purple-600">{avgQuality.toFixed(1)}/10</div>
-              <div className="text-sm text-gray-600">Avg Quality</div>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Avg Quality</p>
+                  <p className="text-2xl font-bold text-purple-600">{avgQuality.toFixed(1)}/10</p>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
 
         {/* Filters */}
-        <Card className="shadow-sm border border-gray-200">
+        <Card>
           <CardHeader>
-            <CardTitle className="flex items-center text-lg font-medium text-gray-900">
-              <Filter className="w-5 h-5 mr-2" />
-              Filters
+            <CardTitle className="flex items-center gap-2">
+              <Filter className="w-5 h-5" />
+              Filter & Search
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {/* Search */}
               <div className="space-y-2">
                 <Label htmlFor="search">Search</Label>
                 <div className="relative">
-                  <Search className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                   <Input
                     id="search"
-                    placeholder="Plant ID, strain..."
-                    className="pl-9"
+                    placeholder="Plant ID, strain, room..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    className="pl-10"
                   />
                 </div>
               </div>
-
-              {/* From Date */}
               <div className="space-y-2">
                 <Label htmlFor="fromDate">From Date</Label>
                 <div className="relative">
-                  <Calendar className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+                  <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                   <Input
                     id="fromDate"
                     type="date"
-                    className="pl-9"
                     value={fromDate}
                     onChange={(e) => setFromDate(e.target.value)}
+                    className="pl-10"
                   />
                 </div>
               </div>
-
-              {/* To Date */}
               <div className="space-y-2">
                 <Label htmlFor="toDate">To Date</Label>
                 <div className="relative">
-                  <Calendar className="w-4 h-4 absolute left-3 top-3 text-gray-400" />
+                  <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                   <Input
                     id="toDate"
                     type="date"
-                    className="pl-9"
                     value={toDate}
                     onChange={(e) => setToDate(e.target.value)}
+                    className="pl-10"
                   />
                 </div>
               </div>
-
-              {/* Facility Filter */}
               <div className="space-y-2">
-                <Label>Select Facility</Label>
+                <Label htmlFor="facility">Facility</Label>
                 <Select value={selectedFacility} onValueChange={setSelectedFacility}>
-                  <SelectTrigger>
+                  <SelectTrigger id="facility">
                     <SelectValue placeholder="All Facilities" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Facilities</SelectItem>
                     {facilities.map(facility => (
-                      <SelectItem key={facility} value={facility}>{facility}</SelectItem>
+                      <SelectItem key={facility} value={facility}>
+                        {facility}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-
-              {/* Plant Type Filter */}
               <div className="space-y-2">
-                <Label>Plant Type</Label>
+                <Label htmlFor="plantType">Plant Type</Label>
                 <Select value={selectedPlantType} onValueChange={setSelectedPlantType}>
-                  <SelectTrigger>
+                  <SelectTrigger id="plantType">
                     <SelectValue placeholder="All Types" />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All Types</SelectItem>
                     {plantTypes.map(type => (
-                      <SelectItem key={type} value={type}>{type}</SelectItem>
+                      <SelectItem key={type} value={type}>
+                        {type}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
-
-              {/* Status Filter */}
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label htmlFor="status">Status</Label>
                 <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="All Statuses" />
+                  <SelectTrigger id="status">
+                    <SelectValue placeholder="All Status" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="all">All Status</SelectItem>
                     {statuses.map(status => (
-                      <SelectItem key={status} value={status}>{status}</SelectItem>
+                      <SelectItem key={status} value={status}>
+                        {status}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -391,12 +328,10 @@ export default function Plants() {
           </CardContent>
         </Card>
 
-        {/* Data Table */}
-        <Card className="shadow-sm border border-gray-200">
+        {/* Plant Data Table */}
+        <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-medium text-gray-900">
-              Plant Data Report ({filteredData.length} plants)
-            </CardTitle>
+            <CardTitle>Plant Data ({filteredData.length} plants)</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
@@ -404,52 +339,45 @@ export default function Plants() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Plant ID</TableHead>
-                    <TableHead>Plant Type</TableHead>
+                    <TableHead>Type</TableHead>
                     <TableHead>Strain</TableHead>
                     <TableHead>Facility</TableHead>
                     <TableHead>Room</TableHead>
-                    <TableHead>Planted Date</TableHead>
-                    <TableHead>Harvest Date</TableHead>
+                    <TableHead>Planted</TableHead>
+                    <TableHead>Harvest</TableHead>
                     <TableHead>g/plant</TableHead>
                     <TableHead>Yield (g)</TableHead>
                     <TableHead>Quality</TableHead>
+                    <TableHead>Score</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Health</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredData.map((plant) => (
+                  {filteredData.map((plant: PlantData) => (
                     <TableRow key={plant.id}>
                       <TableCell className="font-medium">{plant.plantId}</TableCell>
                       <TableCell>{plant.plantType}</TableCell>
                       <TableCell>{plant.strain}</TableCell>
                       <TableCell>{plant.facility}</TableCell>
                       <TableCell>{plant.room}</TableCell>
-                      <TableCell>{new Date(plant.plantedDate).toLocaleDateString()}</TableCell>
+                      <TableCell>{plant.plantedDate}</TableCell>
+                      <TableCell>{plant.harvestDate || "TBD"}</TableCell>
+                      <TableCell>{plant.gramsPerPlant > 0 ? plant.gramsPerPlant.toFixed(1) : "-"}</TableCell>
+                      <TableCell>{plant.yield > 0 ? plant.yield.toFixed(1) : "-"}</TableCell>
                       <TableCell>
-                        {plant.harvestDate ? new Date(plant.harvestDate).toLocaleDateString() : "-"}
+                        <Badge className={getQualityColor(plant.quality)}>
+                          {plant.quality}
+                        </Badge>
                       </TableCell>
+                      <TableCell>{plant.qualityScore > 0 ? plant.qualityScore.toFixed(1) : "-"}</TableCell>
                       <TableCell>
-                        {plant.gramsPerPlant > 0 ? `${plant.gramsPerPlant.toFixed(1)}g` : "-"}
-                      </TableCell>
-                      <TableCell>
-                        {plant.yield > 0 ? `${plant.yield.toFixed(1)}g` : "-"}
-                      </TableCell>
-                      <TableCell>
-                        {plant.qualityScore > 0 ? (
-                          <div className="flex items-center space-x-2">
-                            <span>{plant.quality}</span>
-                            <span className="text-sm text-gray-500">({plant.qualityScore.toFixed(1)})</span>
-                          </div>
-                        ) : "-"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={getStatusBadge(plant.status)}>
+                        <Badge className={getStatusColor(plant.status)}>
                           {plant.status}
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge className={getHealthBadge(plant.healthStatus)}>
+                        <Badge className={getHealthColor(plant.healthStatus)}>
                           {plant.healthStatus}
                         </Badge>
                       </TableCell>
