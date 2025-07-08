@@ -59,8 +59,15 @@ export default function Lighting() {
 
     const activeSchedules = allSchedules.filter(s => s.isActive);
     const totalPowerConsumption = allSchedules.reduce((sum, schedule) => {
-      const scheduleData = schedule.schedule || [];
-      const avgIntensity = scheduleData.length > 0 ? scheduleData.reduce((avg: number, point: any) => avg + (point.intensity || 0), 0) / scheduleData.length : 0;
+      // Handle different schedule formats - some might be strings like "12/12", others arrays
+      let avgIntensity = 50; // Default intensity
+      if (typeof schedule.schedule === 'string') {
+        // For string schedules like "12/12", estimate based on type
+        avgIntensity = schedule.schedule.includes('12/12') ? 60 : 40;
+      } else if (Array.isArray(schedule.schedule)) {
+        avgIntensity = schedule.schedule.length > 0 ? 
+          schedule.schedule.reduce((avg: number, point: any) => avg + (point.intensity || 50), 0) / schedule.schedule.length : 50;
+      }
       return sum + (avgIntensity * 0.5); // Estimate watts per μmol
     }, 0);
 
@@ -76,12 +83,29 @@ export default function Lighting() {
     }, {});
 
     const dailyLightHours = allSchedules.map(schedule => {
-      const onHours = schedule.schedule.filter((point: any) => point.intensity > 0).length * 2; // Assuming 2-hour intervals
+      // Calculate hours based on schedule format
+      let onHours = 12; // Default hours
+      if (typeof schedule.schedule === 'string') {
+        const match = schedule.schedule.match(/(\d+)\/(\d+)/);
+        if (match) {
+          onHours = parseInt(match[1]);
+        }
+      } else if (Array.isArray(schedule.schedule)) {
+        onHours = schedule.schedule.filter((point: any) => point.intensity > 0).length * 2; // Assuming 2-hour intervals
+      }
+      
       return {
-        room: schedule.room,
-        growName: schedule.growName,
+        room: schedule.room || `Room ${schedule.id}`,
+        growName: schedule.growName || schedule.name,
         hours: onHours,
-        avgIntensity: schedule.schedule && schedule.schedule.length > 0 ? schedule.schedule.reduce((avg: number, point: any) => avg + (point.intensity || 0), 0) / schedule.schedule.length : 0
+        avgIntensity: (() => {
+          if (typeof schedule.schedule === 'string') {
+            return schedule.schedule.includes('12/12') ? 60 : 40;
+          } else if (Array.isArray(schedule.schedule) && schedule.schedule.length > 0) {
+            return schedule.schedule.reduce((avg: number, point: any) => avg + (point.intensity || 50), 0) / schedule.schedule.length;
+          }
+          return 50;
+        })()
       };
     });
 
