@@ -235,7 +235,7 @@ export default function Harvest() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Plants</p>
                 <p className="text-2xl font-bold text-blue-600">
-                  {filteredBatches.reduce((sum: number, batch: any) => sum + batch.plantCount, 0)}
+                  {filteredBatches.reduce((sum: number, batch: any) => sum + (parseInt(batch.plantCount) || 0), 0)}
                 </p>
               </div>
               <TrendingUp className="h-8 w-8 text-blue-600" />
@@ -249,7 +249,7 @@ export default function Harvest() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Total Yield (kg)</p>
                 <p className="text-2xl font-bold text-purple-600">
-                  {(filteredBatches.reduce((sum: number, batch: any) => sum + batch.usableWeight, 0) / 1000).toFixed(1)}
+                  {(filteredBatches.reduce((sum: number, batch: any) => sum + (parseFloat(batch.usableWeight) || 0), 0) / 1000).toFixed(1)}
                 </p>
               </div>
               <Scale className="h-8 w-8 text-purple-600" />
@@ -263,7 +263,9 @@ export default function Harvest() {
               <div>
                 <p className="text-sm font-medium text-gray-600">Avg THC %</p>
                 <p className="text-2xl font-bold text-orange-600">
-                  {(filteredBatches.reduce((sum: number, batch: any) => sum + batch.thcContent, 0) / filteredBatches.length).toFixed(1)}
+                  {filteredBatches.length > 0 ? 
+                    (filteredBatches.reduce((sum: number, batch: any) => sum + (parseFloat(batch.thcContent) || 0), 0) / filteredBatches.length).toFixed(1)
+                    : "0.0"}
                 </p>
               </div>
               <Thermometer className="h-8 w-8 text-orange-600" />
