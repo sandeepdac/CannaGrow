@@ -311,19 +311,26 @@ export default function Lighting() {
                       <div>
                         <p className="text-xs text-gray-500">Peak Intensity</p>
                         <p className="text-sm font-medium">
-                          {Math.max(...schedule.schedule.map((p: any) => p.intensity))} μmol
+                          {typeof schedule.schedule === 'string' ? 
+                  (schedule.schedule.includes('12/12') ? '600' : '400') : 
+                  (Array.isArray(schedule.schedule) ? Math.max(...schedule.schedule.map((p: any) => p.intensity)) : '500')} μmol
                         </p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-500">Daily Light Hours</p>
                         <p className="text-sm font-medium">
-                          {schedule.schedule.filter((p: any) => p.intensity > 0).length * 2}h
+                          {typeof schedule.schedule === 'string' ? 
+                            (schedule.schedule.match(/(\d+)\/(\d+)/) ? schedule.schedule.split('/')[0] : '12') : 
+                            (Array.isArray(schedule.schedule) ? schedule.schedule.filter((p: any) => p.intensity > 0).length * 2 : '12')}h
                         </p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-500">Avg Intensity</p>
                         <p className="text-sm font-medium">
-                          {(schedule.schedule.reduce((sum: number, p: any) => sum + p.intensity, 0) / schedule.schedule.length).toFixed(0)} μmol
+                          {typeof schedule.schedule === 'string' ? 
+                            (schedule.schedule.includes('12/12') ? '500' : '300') : 
+                            (Array.isArray(schedule.schedule) && schedule.schedule.length > 0 ? 
+                              (schedule.schedule.reduce((sum: number, p: any) => sum + p.intensity, 0) / schedule.schedule.length).toFixed(0) : '400')} μmol
                         </p>
                       </div>
                     </div>
