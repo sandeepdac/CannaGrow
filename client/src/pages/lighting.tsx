@@ -59,7 +59,8 @@ export default function Lighting() {
 
     const activeSchedules = allSchedules.filter(s => s.isActive);
     const totalPowerConsumption = allSchedules.reduce((sum, schedule) => {
-      const avgIntensity = schedule.schedule.reduce((avg: number, point: any) => avg + point.intensity, 0) / schedule.schedule.length;
+      const scheduleData = schedule.schedule || [];
+      const avgIntensity = scheduleData.length > 0 ? scheduleData.reduce((avg: number, point: any) => avg + (point.intensity || 0), 0) / scheduleData.length : 0;
       return sum + (avgIntensity * 0.5); // Estimate watts per μmol
     }, 0);
 
@@ -80,7 +81,7 @@ export default function Lighting() {
         room: schedule.room,
         growName: schedule.growName,
         hours: onHours,
-        avgIntensity: schedule.schedule.reduce((avg: number, point: any) => avg + point.intensity, 0) / schedule.schedule.length
+        avgIntensity: schedule.schedule && schedule.schedule.length > 0 ? schedule.schedule.reduce((avg: number, point: any) => avg + (point.intensity || 0), 0) / schedule.schedule.length : 0
       };
     });
 
