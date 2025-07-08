@@ -217,7 +217,7 @@ export default function Lighting() {
                   <Lightbulb className="h-8 w-8 text-yellow-500" />
                   <div className="ml-5">
                     <p className="text-sm font-medium text-gray-500">Active Schedules</p>
-                    <p className="text-2xl font-bold text-gray-900">{analytics.activeSchedules}</p>
+                    <p className="text-2xl font-bold text-gray-900">{analytics?.activeSchedules || 0}</p>
                   </div>
                 </div>
               </CardContent>
@@ -229,7 +229,7 @@ export default function Lighting() {
                   <Zap className="h-8 w-8 text-orange-500" />
                   <div className="ml-5">
                     <p className="text-sm font-medium text-gray-500">Est. Power Usage</p>
-                    <p className="text-2xl font-bold text-gray-900">{analytics.totalPowerConsumption}W</p>
+                    <p className="text-2xl font-bold text-gray-900">{analytics?.totalPowerConsumption || 0}W</p>
                   </div>
                 </div>
               </CardContent>
@@ -242,7 +242,7 @@ export default function Lighting() {
                   <div className="ml-5">
                     <p className="text-sm font-medium text-gray-500">Avg Daily Hours</p>
                     <p className="text-2xl font-bold text-gray-900">
-                      {analytics.dailyLightHours.length ? 
+                      {analytics?.dailyLightHours?.length ? 
                         (analytics.dailyLightHours.reduce((sum, room) => sum + room.hours, 0) / analytics.dailyLightHours.length).toFixed(1) 
                         : "0"}h
                     </p>
@@ -257,7 +257,7 @@ export default function Lighting() {
                   <Settings className="h-8 w-8 text-green-500" />
                   <div className="ml-5">
                     <p className="text-sm font-medium text-gray-500">Total Schedules</p>
-                    <p className="text-2xl font-bold text-gray-900">{analytics.totalSchedules}</p>
+                    <p className="text-2xl font-bold text-gray-900">{analytics?.totalSchedules || 0}</p>
                   </div>
                 </div>
               </CardContent>
