@@ -122,7 +122,7 @@ export default function Lighting() {
     };
   };
 
-  const analytics = calculateLightingAnalytics();
+  const analytics = allSchedules.length > 0 ? calculateLightingAnalytics() : null;
 
   // Filter schedules by selected room
   const filteredSchedules = selectedRoom === "all" 
