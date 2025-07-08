@@ -329,7 +329,7 @@ export default function Harvest() {
                           {new Date(batch.harvestDate).toLocaleDateString()}
                         </div>
                       </TableCell>
-                      <TableCell>{batch.usableWeight.toFixed(1)}</TableCell>
+                      <TableCell>{parseFloat(batch.usableWeight || 0).toFixed(1)}</TableCell>
                       <TableCell>{batch.thcContent}%</TableCell>
                       <TableCell>
                         <Badge className={`${getQualityBadgeColor(batch.quality)} text-white`}>
