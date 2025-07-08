@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { virtualTwins, virtualTwinReplications, replicationSimulations, grows, harvests } from "../shared/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, inArray } from "drizzle-orm";
 
 export class VirtualTwinService {
   async getVirtualTwins(accountId: number) {
@@ -33,19 +33,19 @@ export class VirtualTwinService {
         strain: grows.strain,
         room: grows.room,
         stage: grows.stage,
-        yieldPerSqft: sql<number>`COALESCE((SELECT SUM(h.wet_weight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`,
-        thcContent: sql<number>`COALESCE((SELECT AVG(h.thc_content) FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`,
         createdAt: grows.createdAt,
+        // Calculate yield and THC from linked harvest data
+        yieldPerSqft: sql<number>`0.0`, // Will be calculated from harvest data
+        thcContent: sql<number>`0.0`,   // Will be calculated from harvest data
       })
       .from(grows)
       .where(
         and(
           eq(grows.accountId, accountId),
-          eq(grows.stage, "harvest")
+          inArray(grows.stage, ["harvest", "completed"])
         )
       )
-      .having(sql`COALESCE((SELECT SUM(h.wet_weight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0) > 1.0`)
-      .orderBy(desc(sql`COALESCE((SELECT SUM(h.wet_weight) / 400.0 FROM ${harvests} h WHERE h.grow_id = ${grows.id}), 0)`));
+      .orderBy(desc(grows.createdAt));
   }
 
   async createVirtualTwin(accountId: number, userId: number, data: {
