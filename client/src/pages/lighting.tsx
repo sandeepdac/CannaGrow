@@ -294,7 +294,7 @@ export default function Lighting() {
                   <CardContent className="p-6">
                     <div className="h-48">
                       <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={schedule.schedule}>
+                        <BarChart data={Array.isArray(schedule.schedule) ? schedule.schedule : []}>
                           <CartesianGrid strokeDasharray="3 3" />
                           <XAxis dataKey="time" />
                           <YAxis />
@@ -352,7 +352,7 @@ export default function Lighting() {
                 <CardContent>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={analytics.scheduleTypeDistribution}>
+                      <BarChart data={analytics?.scheduleTypeDistribution || []}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="type" />
                         <YAxis />
@@ -372,7 +372,7 @@ export default function Lighting() {
                 <CardContent>
                   <div className="h-64">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={analytics.dailyLightHours}>
+                      <BarChart data={analytics?.dailyLightHours || []}>
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="room" />
                         <YAxis />
