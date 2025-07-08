@@ -26,26 +26,42 @@ export class VirtualTwinService {
   }
 
   async getSuccessfulGrows(accountId: number) {
-    // Get grows with high yield and quality metrics
-    return await db
+    // Get grows with high yield and quality metrics from actual harvest data
+    const growsWithHarvests = await db
       .select({
         id: grows.id,
         strain: grows.strain,
         room: grows.room,
         stage: grows.stage,
         createdAt: grows.createdAt,
-        // Calculate yield and THC from linked harvest data
-        yieldPerSqft: sql<number>`0.0`, // Will be calculated from harvest data
-        thcContent: sql<number>`0.0`,   // Will be calculated from harvest data
+        harvestWetWeight: harvests.wetWeight,
+        harvestDryWeight: harvests.dryWeight,
+        harvestThc: harvests.thcContent,
+        harvestQuality: harvests.quality,
       })
       .from(grows)
+      .innerJoin(harvests, eq(grows.id, harvests.growId))
       .where(
         and(
           eq(grows.accountId, accountId),
           inArray(grows.stage, ["harvest", "completed"])
         )
       )
-      .orderBy(desc(grows.createdAt));
+      .orderBy(desc(harvests.thcContent), desc(harvests.dryWeight));
+
+    // Calculate performance metrics and return sorted by performance
+    return growsWithHarvests.map(grow => ({
+      id: grow.id,
+      strain: grow.strain,
+      room: grow.room,
+      stage: grow.stage,
+      createdAt: grow.createdAt,
+      yieldPerSqft: Math.round((grow.harvestDryWeight / 400.0) * 10) / 10, // Assuming 400 sqft average room
+      thcContent: Math.round(grow.harvestThc * 10) / 10,
+      quality: grow.harvestQuality,
+      performanceScore: (grow.harvestThc * 0.4) + ((grow.harvestDryWeight / 400.0) * 0.6) // Weighted score
+    }))
+    .sort((a, b) => b.performanceScore - a.performanceScore); // Best performing first
   }
 
   async createVirtualTwin(accountId: number, userId: number, data: {
